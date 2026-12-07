@@ -2,56 +2,52 @@
 
 ## 현재 상태 (2026-12-07)
 
-- 브랜치: `renewal` (기준 `main @ dcb29ca`). 원격 push 안 함, main 병합 안 함
-- 단계: **Phase 0 완료 → Phase 1 착수 승인 대기**
-- 서비스 코드(analysis/, web/, data/) 변경: **없음**
+- 브랜치: `renewal`. 원격 push 안 함, main 병합 안 함, Vercel 운영 배포 변경 없음
+- 완료: Phase 0 (분석·계획), **Phase 1 (기반 정비)**
+- 진행 중: **Phase 4 UI/UX 리뉴얼** (기말 일정 때문에 최우선)
+- 분석 결과와 데이터: 변경 없음 (골든 테스트로 확인)
 
-## 이번 세션 변경사항
+---
 
-| 파일 | 내용 |
-|---|---|
-| `AGENTS.md` | 개발 규칙 (브랜치, 데이터 원칙, 보안, 검증) |
-| `AUDIT.md` | 기존 프로젝트 전수 분석 결과 |
-| `ROADMAP.md` | 기술 스택 제안, Phase 1~7 계획, 결정 기록 |
-| `ARCHITECTURE.md` | 현재 구조와 목표 구조, 데이터 계약 안 |
-| `HANDOFF.md` | 이 문서 |
+## Phase 1 변경사항
 
-## 테스트 결과
+| 영역 | 변경 | 비고 |
+|---|---|---|
+| 저장소 | 루트 `.gitignore` 보강 (`.env*`, `.venv`, 캐시 등). `.gitattributes`로 `data/raw/**` 줄바꿈 변환 금지 | Windows `autocrlf` 때문에 작업 사본의 CSV가 커밋 원본과 바이트 단위로 달랐음. 원자료를 커밋된 원본 바이트로 다시 체크아웃함 (내용 변경 없음) |
+| Python | `requirements-lock.txt` (검증된 정확한 버전), `requirements-dev.txt` (pytest, ruff), `pyproject.toml` (도구 설정) | uv가 설치돼 있지 않아 pip + lock 파일로 대체. `requirements.txt`(범위 지정)는 그대로 유지 |
+| 테스트 | `analysis/tests/test_golden.py`: 임시 폴더에서 파이프라인을 다시 실행해 커밋된 JSON 5종·`merged.csv`와 비교 (허용오차 1e-6), 웹 사본 일치, 기본 불변식 검사 | 분석 스크립트는 수정하지 않음 |
+| 원자료 | `data/raw/MANIFEST.json` (sha256, 출처, 통계표, 시점, 사용처) + `test_manifest.py` | 기존 원자료 파일은 그대로. 미사용 파일 `population_sido_only.csv`의 상태도 기록 |
+| 웹 보안 | `react-router-dom` 6 → `react-router` 7.18.7, `npm audit fix` | **npm audit 취약점 10건 → 0건**. 코드 변경은 import 한 줄 |
+| 웹 테스트 | Vitest 3: 데이터 계약 테스트, 화면에 고정된 해석 문구(군집 이름, 고령비율 p>0.1)가 분석 결과와 맞는지 검사, 스케일 테스트 | `npm test` |
+| E2E | Playwright: 스모크 테스트 6개 × (데스크톱, 모바일). 지도 선택, 키보드 선택, 지표 전환, 순위, 산점도 229점, 군집 표, 출처, 내비게이션 | 로컬은 설치된 Edge를 사용해 브라우저 다운로드 없음 |
+| 스크린샷 | `npm run screenshots` (1440×900 @2x). 리뉴얼 전 화면을 `docs/screenshots/before/`에 보존 | 발표 자료의 전후 비교용 |
+| CI | `.github/workflows/ci.yml`: ruff, pytest, lint, vitest, build, Playwright | 아직 push하지 않아 GitHub에서는 실행되지 않음 |
+| 라이선스 | `LICENSE` (MIT, 직접 작성한 코드에만 적용), `DATA_LICENSE.md` | 데이터·지도·로고·폰트 이용조건은 모두 **미확인**으로 기록 (추측으로 채우지 않음) |
+| 문서 | ROADMAP (범위 원칙, 우선순위 변경, D4·D6~D9 결정), AGENTS (범위 원칙, 검증 명령), README (테스트, 라이선스), `web/README.md` (Vite 템플릿 문서 교체) | |
 
-작업 트리를 건드리지 않도록 `git archive HEAD`로 임시 폴더에 복제해서 실행했습니다.
+### Phase 1 테스트 결과
 
 | 테스트 | 결과 |
 |---|---|
-| Python venv + `pip install -r requirements.txt` (Py 3.12.8) | 성공 |
-| `python analysis/preprocess.py` | 성공, 229개 시군구 (강원 18), 매칭 경고 없음 |
-| `python analysis/analysis.py` | 성공 |
-| 재생성 결과와 커밋된 `merged.csv`, JSON 5종 비교 | **모두 일치** (차이 0건, 허용오차 1e-3) |
-| `npm ci` / `npm run lint` | 성공 / 경고 0 |
-| `npm run build` | 성공. 번들 525 kB로 500 kB 경고 |
-| `npm audit` | 10건 (critical 1·high 1는 각각 개발용 cross-spawn, 런타임 react-router) |
-| 비밀값 스캔 (작업 트리와 히스토리) | 발견 없음 |
-| 브라우저 실화면 확인 | 하지 않음 |
+| `ruff check analysis` | 통과 |
+| `pytest` | **13 passed** (골든 11, 불변식 1, 체크섬 1) |
+| `npm run lint` | 통과 |
+| `npm test` (Vitest) | **8 passed** |
+| `npm run build` | 통과 (JS 541 kB, 500 kB 경고는 그대로. Phase 4에서 처리) |
+| `npm audit` | **0 vulnerabilities** |
+| Playwright 스모크 (데스크톱 + 모바일) | **12 passed** (기존 UI 기준) |
 
-## 핵심 발견
+### 계획과 달라진 점
+- uv 대신 pip + lock 파일을 씀 (도구 추가 최소화)
+- Python 패키지 구조 개편(로더 모듈화)은 일정상 Phase 2로 미룸. 분석 코드는 이번에 수정하지 않음
+- Vite는 6에 머무름. Vite 7 이상은 Node 20.19 이상이 필요한데 로컬은 20.14임
 
-1. 기존 분석은 현재 데이터와 코드로 그대로 재현됩니다. 다만 Python 의존성 버전이 고정돼 있지 않습니다.
-2. 강원의 잔차 기반 프로그램 추천 21건 중 8건은 표본오차 범위 안에 있습니다 (AUDIT M1).
-3. 강원 18곳 중 15곳의 잔차가 양수라 공간 의존성이나 누락 변수를 검토해야 합니다 (AUDIT M2).
-4. 런타임 의존성 react-router에 high 취약점이 있고, 수정하려면 v7로 메이저 업그레이드해야 합니다.
-5. 지역 키가 이름 문자열이라 전국으로 확장하면 충돌합니다 (중구 6곳 등).
+---
 
-## 다음 작업 (승인 후)
+## 다음 작업
+1. Phase 4 UI 리뉴얼: Tailwind v4 + Radix, 화이트 기반 대시보드, 4개 페이지 디자인 통일
+2. 리뉴얼 후 스모크 테스트를 다시 돌리고 PPT용 스크린샷(`docs/screenshots/current/`) 생성
 
-Phase 1 기반 정비 (화면과 결과 변화 없음):
-1. 루트 `.gitignore` 보강
-2. `pyproject.toml` + `uv.lock`, ruff
-3. 골든 테스트 (pytest)
-4. `data/raw/MANIFEST.json` (체크섬, 출처)
-5. react-router 7, `npm audit fix`, Vitest
-6. GitHub Actions CI
-
-## 소유자 결정이 필요한 사항
-
-- D4 스타일 시스템: Tailwind + Radix 대 기존 CSS + Radix
-- D6 AI 에이전트(Phase 6) 도입 여부. 도입하면 서버리스, API 키, 비용이 생김
-- 원자료 이용조건(공공누리 유형 등) 확인과 코드 LICENSE 종류
+## 소유자 확인이 필요한 사항
+- `LICENSE`의 저작권자 표기를 "todoc contributors"로 했습니다. 팀 과제였으므로 실명이나 팀명 표기, 팀원 동의 여부를 확인해 주세요.
+- `DATA_LICENSE.md`의 미확인 항목(KOSIS, TASIS, 지도, 로고, 폰트) 원문 확인

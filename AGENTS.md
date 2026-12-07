@@ -19,6 +19,14 @@
 6. **불확실성을 함께 보여줍니다.** 표본조사 지표는 표준오차나 신뢰구간을 함께 다루고, 그 범위 안의 차이를 "차이 있음"으로 단정하지 않습니다.
 7. 이 서비스는 의료적 진단이나 처방을 제공하지 않습니다. 보건 프로그램 추천은 "검토 후보"로 표현합니다.
 
+## 2-1. 범위와 우선순위 (2026-12-07 소유자 지시)
+
+- 외부 공공데이터 API는 새로 연동하지 않고 저장소의 기존 데이터(CSV, Excel, JSON, GeoJSON)를 활용합니다. 대신 데이터 로더를 모듈로 분리해 나중에 API 로더로 바꿔 끼울 수 있게 합니다.
+- **구현되지 않은 기능이나 분석 결과를 구현된 것처럼 표시하지 않습니다** (UI 자리표시자, README, 발표 자료 모두 해당).
+- AI 에이전트는 Local LLM을 먼저 검토하고, 외부 유료 API는 보류합니다. 과금이 생기는 작업은 별도 승인을 받습니다. 에이전트 없이도 핵심 분석 기능이 모두 동작해야 합니다.
+- 불필요한 기술 도입과 오버엔지니어링을 피하고, 완성도와 안정성을 우선합니다.
+- 기말 제출 기간에는 UI/UX 리뉴얼이 최우선입니다. 외부 API, AI 에이전트, 신규 기능은 보류하고, main 브랜치와 Vercel 운영 배포는 변경하지 않습니다.
+
 ## 3. 보안
 
 - API 키, 토큰, 비밀번호는 저장소에 커밋하지 않습니다. `.env.local` 등 gitignore 대상 파일이나 배포 플랫폼의 시크릿을 사용하고, `.env.example`에는 키 이름만 적습니다.
@@ -32,20 +40,23 @@
 
 ## 5. 검증 명령
 
-리뉴얼 1단계 이후 표준 명령은 아래와 같습니다. 도입 전에는 현재 README의 실행법을 따릅니다.
-
 ```bash
-# 분석
+# 분석 (Python 3.12 권장)
+python -m venv .venv && .venv/Scripts/activate      # macOS/Linux: source .venv/bin/activate
+pip install -r requirements-dev.txt                  # 검증된 고정 버전 + pytest, ruff
 python analysis/preprocess.py && python analysis/analysis.py
-pytest                       # (도입 예정) 골든 결과 비교 포함
+ruff check analysis
+pytest                                               # 원자료 체크섬 + 재실행 결과 = 커밋된 산출물
 
-# 웹
+# 웹 (Node 20)
 cd web
 npm ci
-npm run lint
-npm run build
-npm test                     # (도입 예정)
+npm run lint && npm test && npm run build
+npm run test:e2e                                     # Playwright 스모크 (데스크톱, 모바일)
 ```
+
+- `data/raw/`는 `.gitattributes`로 줄바꿈 변환을 막아 두었습니다. 원자료가 바뀌면 `test_manifest.py`가 실패합니다.
+- 화면에 고정된 해석 문구(군집 이름, 유의성 문장)는 `web/src/data.test.ts`가 분석 결과와 맞는지 검사합니다. 분석을 바꿔 이 테스트가 실패하면 문구도 함께 고쳐야 합니다.
 
 분석 코드를 바꾼 경우에는 산출물 JSON의 diff를 확인하고, 의도한 변경인지 설명할 수 있어야 합니다.
 

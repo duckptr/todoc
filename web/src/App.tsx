@@ -1,4 +1,4 @@
-import { HashRouter, NavLink, Route, Routes } from 'react-router-dom'
+import { HashRouter, NavLink, Route, Routes } from 'react-router'
 import MapPage from './pages/MapPage'
 import ComparePage from './pages/ComparePage'
 import ClusterPage from './pages/ClusterPage'

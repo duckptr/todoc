@@ -15,8 +15,8 @@ web/               React(Vite + TypeScript) 사이트
 ## 실행
 
 ```bash
-# 1) 분석 (Python 3.10+)
-pip install -r requirements.txt
+# 1) 분석 (Python 3.10+, 검증 버전 3.12)
+pip install -r requirements-lock.txt   # 검증된 고정 버전 (범위 지정은 requirements.txt)
 python analysis/preprocess.py
 python analysis/analysis.py        # web/src/data/*.json 자동 갱신
 
@@ -26,6 +26,17 @@ npm install
 npm run dev                         # http://localhost:5173
 npm run build                       # dist/ 정적 파일 (Vercel, GitHub Pages 등에 배포 가능)
 ```
+
+### 테스트
+
+```bash
+pip install -r requirements-dev.txt && pytest   # 원자료 체크섬, 분석 재현성(골든 테스트)
+cd web && npm test && npm run test:e2e          # 단위 테스트, 브라우저 스모크 테스트
+```
+
+## 라이선스
+
+직접 작성한 소스코드는 [MIT](LICENSE)입니다. 데이터, 지도, 로고, 폰트 등은 MIT 대상이 아니며 [DATA_LICENSE.md](DATA_LICENSE.md)에 출처와 이용조건 확인 상태를 기록합니다.
 
 ## 원자료 파일명 (data/raw/)
 

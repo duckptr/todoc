@@ -1,0 +1,11 @@
+# 도구 설정 전용. 의존성은 requirements*.txt 로 관리한다.
+[tool.pytest.ini_options]
+testpaths = ["analysis/tests"]
+
+[tool.ruff]
+line-length = 130
+target-version = "py310"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B"]
+ignore = ["E702", "B905"]  # 기존 스타일 유지: 한 줄 다중 문장, zip strict 미지정
