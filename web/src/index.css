@@ -294,6 +294,22 @@
   .maplibregl-marker {
     z-index: 1;
   }
+  /* 겹쳐서 숨긴 지역명 (키보드 포커스 시에는 보임). 마커 자체 opacity는 MapLibre가 inline으로 관리하므로 자식에 적용 */
+  .maplibregl-marker > * {
+    transition: opacity 160ms var(--ease-soft);
+  }
+  .maplibregl-marker[data-hidden='true'] {
+    pointer-events: none;
+  }
+  .maplibregl-marker[data-hidden='true'] > * {
+    opacity: 0;
+  }
+  .maplibregl-marker[data-hidden='true']:focus-within {
+    z-index: 2;
+  }
+  .maplibregl-marker[data-hidden='true']:focus-within > * {
+    opacity: 1;
+  }
   .maplibregl-canvas:focus-visible {
     outline: 2px solid var(--color-brand-500);
     outline-offset: -2px;

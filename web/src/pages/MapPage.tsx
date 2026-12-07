@@ -31,6 +31,9 @@ function useIsDesktop() {
 const tabTrigger =
   'group relative inline-flex shrink-0 items-center gap-2 rounded-xl px-3.5 py-2 text-[13.5px] font-semibold text-muted transition-[color,background-color,box-shadow] duration-200 hover:bg-white/70 hover:text-ink active:scale-[0.98] data-[state=active]:bg-white data-[state=active]:text-brand-800 data-[state=active]:shadow-[0_1px_2px_rgb(11_31_26/0.08),0_0_0_1px_rgb(16_185_129/0.25),0_6px_14px_-8px_rgb(4_120_87/0.4)]'
 
+// 모바일 상단 고정 헤더(로고 + 페이지 이동) 높이 + 여백
+const MOBILE_HEADER = 116
+
 export default function MapPage() {
   useDocumentTitle('강원 지도')
   const [mode, setMode] = useState<MapMode>('resid')
@@ -39,12 +42,13 @@ export default function MapPage() {
   const isDesktop = useIsDesktop()
   const close = useCallback(() => setSelected(null), [])
   const mapCard = useRef<HTMLElement>(null)
+  const mapBox = useRef<HTMLDivElement>(null)
   // 좁은 화면: Bottom Sheet가 아래를 덮으므로 지도를 화면 위쪽으로 올린다
   const selectOnMap = (name: string) => {
     setSelected(name)
     if (!window.matchMedia('(min-width: 1024px)').matches) {
       const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches
-      mapCard.current?.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' })
+      mapBox.current?.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' })
     }
   }
 
@@ -70,7 +74,12 @@ export default function MapPage() {
   }, [ranked])
 
   const modeItems = [{ value: 'resid' as MapMode, label: '예측 대비 건강부담' }, ...INDICATORS.map((k) => ({ value: k as MapMode, label: LABEL[k] }))]
-  const occlude = selected && isDesktop ? { right: 400 } : undefined
+  // Drawer(데스크톱 오른쪽 400px) 또는 Bottom Sheet(모바일 화면 58%)가 가리는 지도 영역
+  const occlude = !selected
+    ? undefined
+    : isDesktop
+      ? { right: 400 }
+      : { bottom: Math.max(0, Math.round(MOBILE_HEADER + (mapBox.current?.offsetHeight ?? 440) - window.innerHeight * 0.42)) }
 
   return (
     <div className="pt-5 sm:pt-6">
@@ -145,7 +154,7 @@ export default function MapPage() {
             <div className="border-b border-line px-3 py-2.5 sm:hidden">
               <Segmented label="지도 색상 기준" value={mode} onChange={setMode} items={modeItems} />
             </div>
-            <div className="relative h-[440px] sm:h-[560px] lg:h-[calc(100dvh-362px)] lg:min-h-[480px] 2xl:h-[calc(100dvh-280px)]">
+            <div ref={mapBox} className="relative h-[440px] scroll-mt-[116px] sm:h-[560px] lg:h-[calc(100dvh-362px)] lg:min-h-[480px] 2xl:h-[calc(100dvh-280px)]">
               <MapStage mode={mode} selected={selected} onSelect={selectOnMap} occlude={occlude} />
               {/* 플로팅 지표 선택 (넓은 화면) */}
               <div className="glass absolute left-3 top-3 z-10 hidden max-w-[calc(100%-150px)] rounded-2xl p-1.5 sm:block">

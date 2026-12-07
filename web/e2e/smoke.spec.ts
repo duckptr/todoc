@@ -112,17 +112,19 @@ test.describe('인터랙션', () => {
     await expect(page.locator('[data-map-tooltip]')).toContainText('예측 대비 건강부담')
   })
 
-  test('2D/3D 전환과 초기 위치', async ({ page, isMobile }) => {
+  test('기본 3D, 2D/3D 전환과 초기 위치', async ({ page, isMobile }) => {
     test.skip(isMobile, '데스크톱 컨트롤 확인')
     await page.goto('/#/')
     await mapReady(page)
-    await page.getByRole('button', { name: '3D 지도로 전환' }).click()
+    // 기본은 3D (Fill Extrusion)
     await expect(page.locator('[data-map-view="3d"]')).toBeVisible()
     await expect(page.getByText('장식 효과')).toBeVisible()
     await page.getByRole('button', { name: '확대' }).click()
     await page.getByRole('button', { name: '초기 위치로' }).click()
     await page.getByRole('button', { name: '2D 지도로 전환' }).click()
     await expect(page.locator('[data-map-view="2d"]')).toBeVisible()
+    await page.getByRole('button', { name: '3D 지도로 전환' }).click()
+    await expect(page.locator('[data-map-view="3d"]')).toBeVisible()
   })
 
   test('사이드바 접기·펼치기', async ({ page, isMobile }) => {
@@ -156,7 +158,9 @@ test.describe('인터랙션', () => {
     test.skip(!isMobile, '좁은 화면 전용')
     await page.goto('/#/')
     await mapReady(page)
-    await page.getByRole('button', { name: '정선군', exact: true }).click()
+    // 좁은 화면에서는 겹치는 지역명이 숨겨질 수 있으므로 지도(WebGL)의 해당 지역을 직접 탭한다
+    const box = (await page.getByRole('button', { name: '정선군', exact: true }).boundingBox())!
+    await page.touchscreen.tap(box.x + box.width / 2, box.y + box.height / 2)
     await expect(drawer(page).getByRole('heading', { name: '정선군', level: 2 })).toBeInViewport()
     await drawer(page).getByRole('button', { name: '상세 닫기' }).click()
     await expect(drawer(page)).toHaveCount(0)

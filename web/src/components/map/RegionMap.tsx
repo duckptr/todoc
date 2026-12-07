@@ -6,7 +6,7 @@ import 'maplibre-gl/dist/maplibre-gl.css'
 
 // 번들러가 파일 이름을 바꾸므로 워커 위치를 직접 알려 준다 (외부 CDN 사용 안 함)
 setWorkerUrl(workerUrl)
-import { geoBounds, geoCentroid } from 'd3-geo'
+import { geoArea, geoBounds, geoCentroid } from 'd3-geo'
 import { Box, Compass, Expand, Map as MapIcon, Minus, Plus, RotateCcw, Shrink } from 'lucide-react'
 import { gangwonGeo } from '../../data'
 import { colorExpression, describe, formatValue, modeTitle, valueOf, type MapMode } from './colors'
@@ -19,11 +19,12 @@ import { colorExpression, describe, formatValue, modeTitle, valueOf, type MapMod
  *   (hover·선택한 시군만 강조를 위해 조금 더 올린다)
  */
 
-const SLAB = 9000 // 장식용 두께(m), 전 시군 동일
-const SLAB_HOVER = 15000
-const SLAB_SEL = 19000
-const PITCH_3D = 52
-const BEARING_3D = -12
+const SLAB = 14000 // 장식용 두께(m), 전 시군 동일 — 값·지형 고도와 무관
+const SLAB_HOVER = 19000 // hover·선택 강조 (장식)
+const SLAB_SEL = 24000
+const PITCH_3D = 58
+const BEARING_3D = -16
+const EARTH = 40075016.686
 
 type View = '2d' | '3d'
 type Hover = { name: string; x: number; y: number }
@@ -45,7 +46,49 @@ const FEATURES = gangwonGeo.features.map((f) => ({
   name: f.properties.name,
   bounds: geoBounds(f) as [[number, number], [number, number]],
   center: geoCentroid(f) as [number, number],
+  area: geoArea(f),
 }))
+/** 강원 전체가 보이도록 카메라 맞춤 (3D는 약간 확대) */
+const NO_PAD = { top: 0, bottom: 0, left: 0, right: 0 }
+// 화면 맞춤용 경계선 표본점 (기울어진 3D에서는 경계 상자 맞춤이 부정확하므로 실제 투영 범위로 보정)
+const OUTLINE: [number, number][] = gangwonGeo.features.flatMap((f) => {
+  const g = f.geometry as { type: string; coordinates: unknown }
+  const rings = (g.type === 'Polygon' ? [g.coordinates] : g.coordinates) as [number, number][][][]
+  return rings.flatMap((poly) => poly[0].filter((_, i) => i % 6 === 0))
+})
+
+/** 강원 전체가 보이는 영역(padding 제외)에 꽉 차도록 카메라 맞춤 */
+type Pad = { top: number; bottom: number; left: number; right: number }
+function fitAll(map: MLMap, is3d: boolean, duration: number, padding: Pad) {
+  const bearing = is3d ? BEARING_3D : 0
+  const pitch = is3d ? PITCH_3D : 0
+  map.setPadding(NO_PAD) // 선택 시 지정한 padding 해제
+  const cam = map.cameraForBounds(ALL_BOUNDS, { padding, bearing })
+  if (!cam) return
+  const saved = { center: map.getCenter(), zoom: map.getZoom(), pitch: map.getPitch(), bearing: map.getBearing() }
+  map.jumpTo({ center: cam.center, zoom: cam.zoom, pitch, bearing })
+  const { clientWidth: cw, clientHeight: ch } = map.getContainer()
+  const W = cw - padding.left - padding.right
+  const H = ch - padding.top - padding.bottom
+  for (let i = 0; i < 3 && W > 0 && H > 0; i++) {
+    const pts = OUTLINE.map((c) => map.project(c))
+    const xs = pts.map((q) => q.x)
+    const ys = pts.map((q) => q.y)
+    const [x1, x2, y1, y2] = [Math.min(...xs), Math.max(...xs), Math.min(...ys) - 36, Math.max(...ys) + 8] // 위쪽은 입체 높이·라벨 여유
+    const k = Math.min(W / (x2 - x1), H / (y2 - y1))
+    const dx = (x1 + x2) / 2 - (padding.left + W / 2)
+    const dy = (y1 + y2) / 2 - (padding.top + H / 2)
+    const center = map.unproject([cw / 2 + dx, ch / 2 + dy])
+    map.jumpTo({ center, zoom: Math.min(map.getMaxZoom(), map.getZoom() + Math.log2(k) * 0.95) })
+  }
+  if (duration === 0) return
+  const target = { center: map.getCenter(), zoom: map.getZoom(), pitch, bearing }
+  map.jumpTo(saved)
+  map.easeTo({ ...target, duration })
+}
+
+// 라벨 겹침 시 우선순위: 면적이 큰 시군 먼저
+const BY_AREA = [...FEATURES].sort((a, b) => b.area - a.area)
 const ALL_BOUNDS = geoBounds(gangwonGeo) as [[number, number], [number, number]]
 const codeOf = new Map(FEATURES.map((f) => [f.name, f.code]))
 
@@ -62,7 +105,7 @@ export default function RegionMap({ mode, selected, onSelect, occlude, onReady }
   const box = useRef<HTMLDivElement>(null)
   const mapRef = useRef<MLMap | null>(null)
   const [ready, setReady] = useState(false)
-  const [view, setView] = useState<View>('2d')
+  const [view, setView] = useState<View>('3d') // 기본 3D
   const [bearing, setBearing] = useState(0)
   const [hover, setHover] = useState<Hover | null>(null)
   const [full, setFull] = useState(false)
@@ -71,11 +114,56 @@ export default function RegionMap({ mode, selected, onSelect, occlude, onReady }
   const prevSel = useRef<string | null>(null)
   const latest = useRef({ onSelect, onReady })
   latest.current = { onSelect, onReady }
+  const markers = useRef(new Map<string, Marker>())
+  const firstView = useRef(true)
+  // 라벨 배치에 쓰는 최신 상태 (매 프레임 읽음)
+  const labelState = useRef({ view: '3d' as View, hover: null as string | null, selected: null as string | null })
+  labelState.current = { view, hover: hover?.name ?? null, selected }
 
   const padding = useMemo(
-    () => ({ top: 70, left: 40, right: 40 + (occlude?.right ?? 0), bottom: 60 + (occlude?.bottom ?? 0) }),
+    // 위: 플로팅 지표 메뉴·2D/3D 버튼, 아래: 범례·안내문, 오른쪽: 확대 버튼 자리
+    () => ({ top: 104, left: 48, right: 72 + (occlude?.right ?? 0), bottom: 92 + (occlude?.bottom ?? 0) }),
     [occlude?.right, occlude?.bottom],
   )
+  const padRef = useRef(padding)
+  padRef.current = padding
+
+  /**
+   * 라벨 배치: 3D에서는 입체 윗면 높이만큼 위로 올리고(장식 두께 기준),
+   * 겹치면 우선순위(선택 > hover > 면적)가 낮은 라벨을 숨긴다. 숨긴 라벨도 키보드 포커스 시 보인다.
+   */
+  function placeLabels(map: MLMap) {
+    const { view: v, hover: hv, selected: sel } = labelState.current
+    const pitch = (map.getPitch() * Math.PI) / 180
+    const order = [
+      ...FEATURES.filter((f) => f.name === sel),
+      ...FEATURES.filter((f) => f.name === hv && f.name !== sel),
+      ...BY_AREA.filter((f) => f.name !== sel && f.name !== hv),
+    ]
+    const placed: { x1: number; y1: number; x2: number; y2: number }[] = []
+    for (const f of order) {
+      const m = markers.current.get(f.name)
+      if (!m) continue
+      let lift = 0
+      if (v === '3d') {
+        const h = f.name === sel ? SLAB_SEL : SLAB // hover 시 라벨은 움직이지 않음(커서 이탈 방지)
+        const ppm = (512 * 2 ** map.getZoom()) / (EARTH * Math.cos((f.center[1] * Math.PI) / 180))
+        lift = h * ppm * Math.sin(pitch)
+      }
+      m.setOffset([0, -lift])
+      const el = m.getElement()
+      const btn = el.firstElementChild as HTMLElement | null
+      const p = map.project(f.center)
+      // 화면상 크기(선택 라벨의 확대 transform 포함) + 여백
+      const br = btn?.getBoundingClientRect()
+      const w = (br?.width || 40) / 2 + 1
+      const hh = (br?.height || 16) / 2 + 1
+      const r = { x1: p.x - w, y1: p.y - lift - hh, x2: p.x + w, y2: p.y - lift + hh }
+      const hit = placed.some((q) => r.x1 < q.x2 && r.x2 > q.x1 && r.y1 < q.y2 && r.y2 > q.y1)
+      el.dataset.hidden = hit ? 'true' : 'false'
+      if (!hit) placed.push(r)
+    }
+  }
 
   // ── 지도 생성 (한 번)
   useEffect(() => {
@@ -84,7 +172,9 @@ export default function RegionMap({ mode, selected, onSelect, occlude, onReady }
       container: box.current,
       style: STYLE,
       bounds: ALL_BOUNDS as LngLatBoundsLike,
-      fitBoundsOptions: { padding: 50 },
+      fitBoundsOptions: { padding: { top: 60, bottom: 30, left: 40, right: 40 } },
+      pitch: PITCH_3D,
+      bearing: BEARING_3D,
       attributionControl: false,
       maxPitch: 70,
       minZoom: 5.5,
@@ -102,12 +192,13 @@ export default function RegionMap({ mode, selected, onSelect, occlude, onReady }
         id: 'shadow',
         type: 'fill',
         source: 'regions',
-        paint: { 'fill-color': '#0b1f1a', 'fill-opacity': 0.13, 'fill-translate': [3, 7], 'fill-translate-anchor': 'viewport' },
+        paint: { 'fill-color': '#0b1f1a', 'fill-opacity': 0.1, 'fill-translate': [4, 9], 'fill-translate-anchor': 'viewport' },
       })
       map.addLayer({
         id: 'fill',
         type: 'fill',
         source: 'regions',
+        layout: { visibility: 'none' },
         paint: {
           'fill-color': color,
           'fill-color-transition': { duration: 450 },
@@ -119,7 +210,6 @@ export default function RegionMap({ mode, selected, onSelect, occlude, onReady }
         id: 'extrude',
         type: 'fill-extrusion',
         source: 'regions',
-        layout: { visibility: 'none' },
         paint: {
           'fill-extrusion-color': color,
           'fill-extrusion-color-transition': { duration: 450 },
@@ -134,30 +224,34 @@ export default function RegionMap({ mode, selected, onSelect, occlude, onReady }
         id: 'borders',
         type: 'line',
         source: 'regions',
+        layout: { visibility: 'none' },
         paint: { 'line-color': '#ffffff', 'line-width': 1.4 },
       })
       map.addLayer({
         id: 'hover-line',
         type: 'line',
         source: 'regions',
+        layout: { visibility: 'none' },
         paint: { 'line-color': '#0b1f1a', 'line-opacity': ['case', isOn('hover'), 0.6, 0], 'line-width': 2 },
       })
       map.addLayer({
         id: 'sel-line',
         type: 'line',
         source: 'regions',
+        layout: { visibility: 'none' },
         paint: { 'line-color': '#0b1f1a', 'line-opacity': ['case', isOn('sel'), 1, 0], 'line-width': 3 },
       })
-      // 은은한 측면 조명
-      map.setLight({ anchor: 'viewport', color: '#ffffff', intensity: 0.42, position: [1.4, 200, 35] })
+      // 북서쪽 위에서 비추는 은은한 조명: 윗면은 밝고 남·동쪽 측면은 어둡게
+      map.setLight({ anchor: 'viewport', color: '#ffffff', intensity: 0.5, position: [1.5, 195, 42] })
 
       // 지역명 라벨: 글꼴 서버 없이 HTML로 (Pretendard, 키보드 포커스 가능)
       const els = FEATURES.map((f) => {
         const el = document.createElement('div')
-        new Marker({ element: el, anchor: 'center' }).setLngLat(f.center).addTo(map)
+        markers.current.set(f.name, new Marker({ element: el, anchor: 'center' }).setLngLat(f.center).addTo(map))
         return { name: f.name, el }
       })
       setLabelEls(els)
+      fitAll(map, true, 0, padRef.current) // 첫 화면: 3D
       setReady(true)
       latest.current.onReady?.()
     })
@@ -180,6 +274,8 @@ export default function RegionMap({ mode, selected, onSelect, occlude, onReady }
       })
     }
     map.on('rotate', () => setBearing(map.getBearing()))
+    map.on('move', () => placeLabels(map))
+    map.on('idle', () => placeLabels(map))
 
     return () => {
       map.remove()
@@ -219,14 +315,17 @@ export default function RegionMap({ mode, selected, onSelect, occlude, onReady }
     const f = FEATURES.find((x) => x.name === selected)
     if (f) {
       map.setFeatureState({ source: 'regions', id: f.code }, { sel: true })
+      map.setPadding(NO_PAD)
       const cam = map.cameraForBounds(f.bounds, { padding, maxZoom: 9.2 })
       if (cam) {
-        const target = { ...cam, zoom: Math.min(cam.zoom ?? 8, Math.max(map.getZoom(), 8.2)), pitch: map.getPitch(), bearing: map.getBearing() }
+        // 중심은 지역 중심점, 가려진 영역은 padding으로 제외 (기울어진 3D에서도 보이는 영역 가운데로)
+        const zoom = Math.min(cam.zoom ?? 8, Math.max(map.getZoom(), 8.2))
+        const target = { center: f.center, zoom, padding, pitch: map.getPitch(), bearing: map.getBearing() }
         if (reduceMotion()) map.jumpTo(target)
         else map.flyTo({ ...target, duration: 1100, curve: 1.3, essential: false })
       }
     } else if (prevSel.current) {
-      map.fitBounds(ALL_BOUNDS, { padding, duration: reduceMotion() ? 0 : 800, pitch: map.getPitch(), bearing: map.getBearing() })
+      fitAll(map, labelState.current.view === '3d', reduceMotion() ? 0 : 800, padding)
     }
     prevSel.current = selected
   }, [selected, ready, padding])
@@ -238,9 +337,20 @@ export default function RegionMap({ mode, selected, onSelect, occlude, onReady }
     const is3d = view === '3d'
     map.setLayoutProperty('extrude', 'visibility', is3d ? 'visible' : 'none')
     for (const id of ['fill', 'borders', 'hover-line', 'sel-line']) map.setLayoutProperty(id, 'visibility', is3d ? 'none' : 'visible')
-    const d = reduceMotion() ? 0 : 900
-    map.easeTo({ pitch: is3d ? PITCH_3D : 0, bearing: is3d ? BEARING_3D : 0, duration: d })
+    if (firstView.current) {
+      firstView.current = false // 처음에는 생성 시 카메라(3D) 그대로
+    } else {
+      const d = reduceMotion() ? 0 : 900
+      if (labelState.current.selected) map.easeTo({ pitch: is3d ? PITCH_3D : 0, bearing: is3d ? BEARING_3D : 0, duration: d })
+      else fitAll(map, is3d, d, padRef.current)
+    }
+    placeLabels(map)
   }, [view, ready])
+
+  // hover·선택이 바뀌면 라벨 높이·우선순위 다시 계산
+  useEffect(() => {
+    if (ready && mapRef.current) placeLabels(mapRef.current)
+  }, [hover?.name, selected, ready])
 
   // ── 전체 화면
   useEffect(() => {
@@ -255,13 +365,7 @@ export default function RegionMap({ mode, selected, onSelect, occlude, onReady }
   const reset = () => {
     const map = mapRef.current
     if (!map) return
-    const is3d = view === '3d'
-    map.fitBounds(ALL_BOUNDS, {
-      padding,
-      pitch: is3d ? PITCH_3D : 0,
-      bearing: is3d ? BEARING_3D : 0,
-      duration: reduceMotion() ? 0 : 900,
-    })
+    fitAll(map, view === '3d', reduceMotion() ? 0 : 900, padding)
   }
   const toggleFull = () => {
     if (document.fullscreenElement) void document.exitFullscreen()
@@ -271,10 +375,11 @@ export default function RegionMap({ mode, selected, onSelect, occlude, onReady }
   // 라벨에서 hover: 라벨 위치에 툴팁
   const hoverAtLabel = (name: string) => {
     const map = mapRef.current
-    const f = FEATURES.find((x) => x.name === name)
-    if (!map || !f) return
-    const p = map.project(f.center)
-    setHover({ name, x: p.x, y: p.y })
+    const el = markers.current.get(name)?.getElement()
+    const box0 = wrap.current?.getBoundingClientRect()
+    if (!map || !el || !box0) return
+    const r = el.getBoundingClientRect()
+    setHover({ name, x: r.left + r.width / 2 - box0.left, y: r.top + r.height / 2 - box0.top })
   }
 
   const hv = hover ? valueOf(mode, hover.name) : null
@@ -307,7 +412,6 @@ export default function RegionMap({ mode, selected, onSelect, occlude, onReady }
                   ? '-translate-y-1 bg-white text-ink shadow-[0_4px_12px_-4px_rgb(11_31_26/0.4)]'
                   : 'text-ink [text-shadow:0_0_3px_#fff,0_0_3px_#fff,0_0_6px_#fff]')
             }
-            style={{ transform: view === '3d' ? 'translateY(-10px)' : undefined }}
           >
             {name}
           </button>,
