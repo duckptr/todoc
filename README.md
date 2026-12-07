@@ -1,5 +1,7 @@
 # 강원 건강격차 지도
 
+**웹사이트:** <https://web-chorongs-projects.vercel.app> (로그인 없이 이용)
+
 강원특별자치도 18개 시군의 건강지표를 전국 229개 분석 대상 시군구와 비교하는 웹 대시보드입니다. 전국 자료에서 소득·고령인구비율과 건강지표의 관계를 추정하고, 강원 각 시군의 관측값이 모형의 기대 수준과 얼마나 다른지 지도에서 보여 줍니다.
 
 ## 개발 배경과 목적
@@ -18,11 +20,12 @@
 | 통계 | SciPy, statsmodels | Pearson·Spearman 상관계수와 OLS 회귀 추정 |
 | 머신러닝 | scikit-learn | 특성 표준화, K-means 군집화, 실루엣 점수 계산 |
 | 웹 | TypeScript, TSX, HTML, CSS, React 19, React DOM | 데이터 타입과 화면 컴포넌트, 브라우저 렌더링 |
-| 탐색 | React Router DOM 6 | 해시 기반 페이지 이동 |
-| 지도와 차트 | SVG, GeoJSON, D3 모듈 | `d3-geo`로 좌표 투영 및 지도 경로 생성, `d3-scale`로 축과 색상 척도 설정 |
-| UI | CSS, 나눔스퀘어라운드, Nunito | 화면 스타일과 본문·로고 타이포그래피 |
+| 탐색 | React Router 7 | 해시 기반 페이지 이동 |
+| 지도 | MapLibre GL JS 6 (WebGL), GeoJSON | 강원 시군 경계를 WebGL로 렌더링하며 첫 화면은 Fill Extrusion 기반 3D 입체 지도입니다. 확대·축소·이동·회전·기울기, 2D 전환, 겹치지 않게 배치되는 지역명, 선택 시 카메라 이동, 전체 화면을 제공합니다. 배경 지도 타일·외부 지도 API·API 키 없이 저장소의 GeoJSON만 사용합니다. 3D 두께는 모든 시군에 같은 장식 효과이며 값이나 지형 고도를 뜻하지 않습니다. WebGL을 쓸 수 없으면 D3 기반 SVG 지도로 대체합니다. |
+| 차트 | SVG, D3 모듈 | `d3-scale`로 축과 색상 척도 설정, `d3-interpolate`로 색상 보간, `d3-geo`로 경계 범위·중심점과 대체 SVG 지도 계산 |
+| UI | Tailwind CSS 4, Radix UI(Tabs, ToggleGroup, Tooltip), lucide-react, Pretendard, Nunito | 화이트·에메랄드 디자인 시스템, 접을 수 있는 사이드바, 탭, 지표 선택 버튼, 도움말, 아이콘, 본문 및 로고 타이포그래피 |
 | 빌드 | Node.js 20, npm, Vite 6, TypeScript 컴파일러 | 의존성 설치, 개발 서버, 타입 검사, 정적 파일 빌드 |
-| 품질 검증 | ESLint, TypeScript 컴파일러 | 린트 및 빌드 시 타입 검사 |
+| 품질 검증 | Ruff, pytest, ESLint, Vitest, Playwright, GitHub Actions | 린트, 원자료 체크섬, 분석 재현성, 웹 단위 테스트, 데스크톱·모바일 스모크 테스트의 CI 구성 |
 
 ## 시스템 아키텍처
 
@@ -34,7 +37,7 @@ flowchart LR
     M --> A["Python 분석<br/>상관 · OLS · K-means · 규칙 기반 매칭"]
     A --> O["검토용 JSON과 CSV<br/>analysis/output/"]
     A --> W["웹용 JSON 사본<br/>web/src/data/"]
-    G["강원 시군 경계 GeoJSON"] --> V["React · Vite 빌드"]
+    G["강원 시군 경계 GeoJSON"] --> V["React · Vite 빌드<br/>MapLibre GL 지도"]
     W --> V
     V --> D["정적 파일<br/>web/dist/"]
     D --> B["브라우저<br/>강원 지도 · 전국 비교 · 지역 유형 · 데이터 출처"]
@@ -56,7 +59,7 @@ Python은 배포 전에 분석을 실행합니다. Vite가 결과 JSON과 지도
 3. 인구 자료에서 65세 이상 5세 구간과 100세 이상 인구를 합산합니다. 중복되는 누적 연령대는 제외하고, 일반구로 나뉜 인구는 시 단위로 합산한 뒤 **65세 이상 인구 ÷ 전체 인구 × 100**으로 고령인구비율을 구합니다.
 4. 건강지표 4종을 시도명·시군구명으로 외부 결합한 뒤 소득·인구를 왼쪽 결합합니다. 매칭 실패는 로그에 표시합니다. 현재 통합 결과는 전국 229개 시군구이며, 강원 18개 시군을 별도로 표시합니다. 시도 단위 인구 파일인 `population_sido_only.csv`는 보존용입니다.
 
-원자료와 처리 결과는 [원자료 폴더](data/raw/), [통합 CSV](data/processed/merged.csv)에서 확인할 수 있습니다.
+원자료와 처리 결과는 [원자료 목록 및 체크섬](data/raw/MANIFEST.json), [통합 CSV](data/processed/merged.csv)에서 확인할 수 있습니다.
 
 ## 통계 분석 방법과 적용 근거
 
@@ -123,16 +126,28 @@ Python은 배포 전에 분석을 실행합니다. Vite가 결과 JSON과 지도
 
 | 페이지 | 화면에서 할 수 있는 일 |
 | --- | --- |
-| 강원 지도 (`/#/`) | 건강부담의 기대 대비 편차와 건강지표별 관측값으로 강원 시군 색상을 전환합니다. 지도 또는 순위에서 시군을 선택해 전국 순위, 지역 유형, 지표별 관측값·적합값, 검토 후보를 확인합니다. |
-| 전국 비교 (`/#/compare`) | 전국 229개 점의 산점도에서 강원 18개 시군을 강조합니다. 네 건강지표와 건강부담지수를 전환하고, 평균 총급여의 로그 축과 고령인구비율을 전국 평균으로 고정한 회귀선을 봅니다. 지표별 Pearson r과 R²를 확인합니다. |
-| 지역 유형 (`/#/clusters`) | 네 군집의 전국·강원 지역 수, 강원 소속 시군, 지표별 평균을 비교합니다. 군집 수별 실루엣 점수로 유형 선택 근거를 확인합니다. |
-| 데이터 출처 (`/#/sources`) | 원자료 제공처와 시점, 분석 방법, 결과 해석의 한계를 확인합니다. |
+| 강원 지도 (`/#/`) | 요약 배너와 핵심 지표 카드 아래에 `지역 지도`·`건강부담 순위`·`전국 평균 비교`·`보건 프로그램` 탭을 둡니다. 지도는 3D 입체로 시작하며(2D 전환 가능), 건강부담의 기대 대비 편차와 건강지표별 관측값으로 강원 시군 색상을 전환합니다. 지도·순위·프로그램 탭에서 시군을 선택하면 오른쪽 상세 패널(모바일은 하단 시트)에서 전국 순위, 지역 유형, 지표별 관측값·적합값과 검토 후보를 탭으로 나눠 확인합니다. |
+| 전국 비교 (`/#/compare`) | 전국 229개 점의 산점도에서 강원 18개 시군을 강조합니다. 네 건강지표와 건강부담지수를 전환하고, 평균 총급여의 로그 축과 고령인구비율을 전국 평균으로 고정한 회귀선을 봅니다. 하단 카드에서 지표별 Pearson r과 R²를 확인합니다. |
+| 지역 유형 (`/#/clusters`) | 네 군집의 전국·강원 지역 수, 강원 18개 시군의 유형 구성, 강원 소속 시군, 지표별 평균을 비교합니다. 군집 수별 실루엣 점수로 유형 선택 근거를 확인합니다. |
+| 데이터 출처 (`/#/sources`) | 원자료에서 분석 스크립트를 거쳐 화면 수치가 만들어지는 경로, 원자료 제공처와 시점, 분석 방법, 결과 해석의 한계를 확인합니다. |
+
+## 화면
+
+최종 UI와 실제 분석 결과로 촬영한 고해상도(2배) 화면입니다. 전체 목록은 [docs/screenshots/current](docs/screenshots/current/)에 있으며 `web/`에서 `npm run screenshots`로 다시 만들 수 있습니다.
+
+| 강원 지도 · 3D 기본 화면 | 지역 선택과 상세 패널 |
+| --- | --- |
+| ![강원 지도 3D](docs/screenshots/current/01-map-3d.png) | ![지역 선택과 상세 패널](docs/screenshots/current/02-map-3d-region-drawer.png) |
+| **건강부담 순위 탭** | **보건 프로그램 탭** |
+| ![건강부담 순위](docs/screenshots/current/07-tab-rank.png) | ![보건 프로그램](docs/screenshots/current/09-tab-programs.png) |
+| **전국 비교** | **모바일 지도와 하단 시트** |
+| ![전국 비교](docs/screenshots/current/10-compare.png) | ![모바일 하단 시트](docs/screenshots/current/15-mobile-bottom-sheet.png) |
 
 ## 차별점
 
 - **관측 수준과 기대 대비 편차를 한 화면에서 탐색**할 수 있어, 값이 높은 지역과 주어진 지역 여건에서 모형 기대치를 크게 웃도는 지역을 구분할 수 있습니다.
 - **전국 단위 비교와 강원 시군 상세 탐색을 연결**합니다. 전국 모형과 군집으로 비교 기준을 만들고 강원 지도에서 개별 지표와 검토 후보의 근거를 확인합니다.
-- **수치의 재현 경로를 제공**합니다. 원자료, Python 분석 스크립트, 분석 결과와 웹 사본을 저장소에 함께 보관해 분석을 재실행하고 기존 산출물과 비교할 수 있습니다.
+- **수치의 재현 경로를 제공**합니다. 원자료 체크섬, Python 분석 스크립트, 분석 결과와 웹 사본을 저장소에 함께 두고 골든 테스트에서 파이프라인 재실행 결과를 기존 산출물과 비교합니다.
 
 ## 한계
 
@@ -145,7 +160,7 @@ Python은 배포 전에 분석을 실행합니다. Vite가 결과 JSON과 지도
 
 ## 향후 개선 방향
 
-아래 항목은 개선 계획입니다.
+아래 항목은 개선 계획입니다. 세부 우선순위는 [ROADMAP.md](ROADMAP.md)를 참고하세요.
 
 - 화면에서 표본 표준오차와 신뢰구간을 확인할 수 있도록 하고, 잔차 해석에 관측 오차와 모형 불확실성을 반영합니다.
 - 지역 키를 행정구역 코드로 전환하고, 경계의 기준 연도와 코드 대응표를 관리합니다. 기존 파일 로더를 모듈로 분리해 자료 갱신과 검증을 쉽게 합니다.
@@ -160,7 +175,7 @@ Python은 배포 전에 분석을 실행합니다. Vite가 결과 JSON과 지도
 
 ```powershell
 python -m venv .venv
-.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+.\.venv\Scripts\python.exe -m pip install -r requirements-lock.txt
 .\.venv\Scripts\python.exe analysis/preprocess.py
 .\.venv\Scripts\python.exe analysis/analysis.py
 ```
@@ -179,15 +194,18 @@ npm run dev
 
 **검증**
 
-`web/`에서 `npm run lint`와 `npm run build`로 린트, 타입 검사, 정적 빌드를 실행합니다.
+- 루트의 가상환경에서 `python -m pip install -r requirements-dev.txt`, `ruff check analysis`, `python -m pytest` 순서로 분석을 검증합니다.
+- `web/`에서 `npm run lint`, `npm test`, `npm run build`, `npm run test:e2e -- --project=smoke --project=mobile`을 실행합니다. 로컬 브라우저 테스트 설정은 설치된 Microsoft Edge를 사용하고, 저장소의 CI 설정은 Playwright Chromium을 설치합니다.
 
 ## 배포 환경
 
-운영 호스팅은 Vercel입니다. 웹 빌드는 `web/`에서 실행하며, 저장소 기준 배포 산출물은 `web/dist/`입니다. 해시 라우팅을 사용해 각 페이지를 같은 HTML 진입점에서 열 수 있습니다. 분석 결과는 빌드에 포함되므로 새 분석을 반영하려면 JSON을 갱신한 뒤 웹을 다시 빌드해야 합니다. 이 문서는 `main`의 구현을 기준으로 작성했습니다. UI/UX 리뉴얼은 별도 브랜치에서 진행합니다.
+운영 호스팅은 Vercel입니다. 웹 빌드는 `web/`에서 실행하며, 저장소 기준 배포 산출물은 `web/dist/`입니다. 해시 라우팅을 사용해 각 페이지를 같은 HTML 진입점에서 열 수 있습니다. 분석 결과는 빌드에 포함되므로 새 분석을 반영하려면 JSON을 갱신한 뒤 웹을 다시 빌드해야 합니다. 이 문서는 UI/UX 리뉴얼 작업 사본의 기능을 기준으로 작성했습니다. [작업 및 운영 배포 상태](HANDOFF.md)
 
 ## 참고자료 및 데이터 출처
 
-- 2025년 지역사회건강조사 및 주민등록연앙인구 통계표는 표 제목과 기준 시점으로 조회할 수 있습니다. [국가통계포털 KOSIS](https://kosis.kr/) · [원자료 폴더](data/raw/)
+- 2025년 지역사회건강조사 및 주민등록연앙인구 통계표는 표 제목과 기준 시점으로 조회할 수 있습니다. [국가통계포털 KOSIS](https://kosis.kr/) · [원자료 목록](data/raw/MANIFEST.json)
 - 2024년 귀속 총급여 자료는 근로소득 연말정산 신고현황(주소지) 통계표 4-2-15에서 가져왔습니다. [국세통계포털 TASIS](https://tasis.nts.go.kr/)
 - 강원 지도 경계의 원본 프로젝트입니다. [southkorea-maps](https://github.com/southkorea/southkorea-maps)
+- WebGL 지도 렌더링 라이브러리입니다(BSD-3-Clause). [MapLibre GL JS](https://maplibre.org/)
 - 적용한 통계와 군집 분석의 구현은 저장소에서 확인할 수 있습니다. [전처리 코드](analysis/preprocess.py) · [분석 코드](analysis/analysis.py) · [분석 결과 전체](analysis/output/)
+- 직접 작성한 소스코드에 MIT 라이선스를 적용합니다. 데이터·지도·로고·폰트의 출처와 이용조건 확인 상태는 별도 문서에 기록합니다. [코드 라이선스](LICENSE) · [데이터와 외부 자산 이용조건](DATA_LICENSE.md)

@@ -1,0 +1,76 @@
+{
+  "description": "data/raw 원자료 목록. 파일 내용이 바뀌면 sha256 검사(analysis/tests/test_manifest.py)가 실패한다. 이용조건은 DATA_LICENSE.md 참고.",
+  "recorded": "2026-12-07",
+  "files": [
+    {
+      "file": "smoking_2025.csv",
+      "sha256": "6dc22a08b70ecae1a4a30221108313173884dbf3e5017b5bd97a61fbe663a96b",
+      "bytes": 16510,
+      "source": "질병관리청 지역사회건강조사 (KOSIS 제공)",
+      "table": "시·군·구별 현재흡연율 (조율·표준화율, 표준오차)",
+      "period": "2025",
+      "used_by": "analysis/preprocess.py",
+      "note": null
+    },
+    {
+      "file": "obesity_2025.csv",
+      "sha256": "a4e259a32bebf2c32b6c2a3d961d4e108b188e7c5336f9c4284455902eb593ab",
+      "bytes": 16520,
+      "source": "질병관리청 지역사회건강조사 (KOSIS 제공)",
+      "table": "시·군·구별 비만율(자가보고)",
+      "period": "2025",
+      "used_by": "analysis/preprocess.py",
+      "note": null
+    },
+    {
+      "file": "hypertension_2025.csv",
+      "sha256": "063b4d560f544ab7c5411a43bd1b95cdb89e3b622a2c8109094961da4325dc5c",
+      "bytes": 16520,
+      "source": "질병관리청 지역사회건강조사 (KOSIS 제공)",
+      "table": "시·군·구별 고혈압 진단 경험률(30세 이상)",
+      "period": "2025",
+      "used_by": "analysis/preprocess.py",
+      "note": null
+    },
+    {
+      "file": "diabetes_2025.csv",
+      "sha256": "2c9bf87f2e96e26b38b51fc5e8f874b24638e570a9b46912cda369acd6cde907",
+      "bytes": 16328,
+      "source": "질병관리청 지역사회건강조사 (KOSIS 제공)",
+      "table": "시·군·구별 당뇨병 진단 경험률(30세 이상)",
+      "period": "2025",
+      "used_by": "analysis/preprocess.py",
+      "note": null
+    },
+    {
+      "file": "income_by_residence.xlsx",
+      "sha256": "7c21987de3726c0b6d385b4c34c001d8e087de9deffdf7f727193cc01af71a28",
+      "bytes": 66512,
+      "source": "국세청 국세통계포털(TASIS)",
+      "table": "4-2-15 시·군·구별 근로소득 연말정산 신고현황(주소지)",
+      "period": "2024년 귀속",
+      "used_by": "analysis/preprocess.py",
+      "note": null
+    },
+    {
+      "file": "population_2025.csv",
+      "sha256": "67e2aa87583256e8581da1b3c7197452398853b86a939a020b5a235f876e9e7f",
+      "bytes": 696500,
+      "source": "행정안전부 주민등록연앙인구 (KOSIS 제공)",
+      "table": "시군구/성/연령(5세)별 주민등록연앙인구",
+      "period": "2025",
+      "used_by": "analysis/preprocess.py",
+      "note": null
+    },
+    {
+      "file": "population_sido_only.csv",
+      "sha256": "bf12c5dbe14d41e2a301f4bbd5666b4392eee1f902544cb360eeb0ba9736dcfb",
+      "bytes": 77924,
+      "source": "행정안전부 주민등록연앙인구 (KOSIS 제공)",
+      "table": "시도/성/연령(5세)별 주민등록연앙인구 (2023~2025, 시도 단위)",
+      "period": "2023-2025",
+      "used_by": null,
+      "note": "현재 코드에서 사용하지 않음. 원자료 보존 원칙에 따라 유지"
+    }
+  ]
+}
