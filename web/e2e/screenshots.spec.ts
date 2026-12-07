@@ -145,5 +145,5 @@ test('분석 상세 화면', async ({ page }) => {
   await page.goto('/#/analysis?region=정선군')
   await page.getByRole('tab', { name: '지역과 프로그램' }).waitFor()
   await settle(page)
-  await shot(page, '21-mobile-analysis-region')
+  await shot(page, '21-mobile-analysis-region', true)
 })

@@ -10,7 +10,8 @@ import report from '../../../analysis/output/v2/report.json'
 
 const outcomes = [...INDICATORS, 'burden' as const]
 type Outcome = typeof outcomes[number]
-const number = new Intl.NumberFormat('ko-KR', { maximumFractionDigits: 3 }).format
+const formatNumber = new Intl.NumberFormat('ko-KR', { maximumFractionDigits: 3 }).format
+const number = (value: number) => formatNumber(Math.abs(value) < 0.0005 ? 0 : value)
 const probability = (p: number) => p < 0.001 ? '<0.001' : number(p)
 const label = (name: string) => ({ log_income: '로그 평균 총급여', const: '절편' })[name] ?? LABEL[name] ?? name
 const tabs = [
@@ -226,7 +227,7 @@ export default function AnalysisPage() {
       description="전국 시군구의 2025년 연령표준화율과 강원 지역의 공간 분석을 살펴봅니다."
       aside={<button type="button" onClick={download} className="shrink-0 rounded-xl bg-brand-700 px-4 py-2 font-semibold text-white">분석 결과 JSON 다운로드</button>} />
     <Tabs.Root value={tab} onValueChange={setTab}>
-      <Tabs.List aria-label="분석 상세 메뉴" className="mb-4 flex gap-1 overflow-x-auto rounded-xl bg-white p-1 ring-1 ring-line">
+      <Tabs.List aria-label="분석 상세 메뉴" className="mb-4 flex flex-wrap gap-1 rounded-xl bg-white p-1 ring-1 ring-line">
         {tabs.map(([value, name]) => <Tabs.Trigger key={value} value={value} className={tabStyle}>{name}</Tabs.Trigger>)}
       </Tabs.List>
       <Card className="min-w-0 space-y-3 p-4 sm:p-6">

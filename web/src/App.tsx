@@ -161,11 +161,11 @@ function TopBar({ scrolled }: { scrolled: boolean }) {
                 to={to}
                 end={end}
                 className={({ isActive }) =>
-                  'flex items-center gap-1.5 rounded-full px-3.5 py-2 text-[13px] font-semibold transition-colors active:scale-[0.97] ' +
+                  'flex items-center gap-1.5 rounded-full px-2.5 py-2 text-[12px] sm:px-3.5 sm:text-[13px] font-semibold transition-colors active:scale-[0.97] ' +
                   (isActive ? 'bg-brand-600 text-white shadow-[0_6px_14px_-6px_rgb(4_120_87/0.7)]' : 'bg-white text-ink-2 ring-1 ring-line')
                 }
               >
-                <Icon size={15} aria-hidden />
+                <Icon size={15} aria-hidden className="hidden sm:block" />
                 {label}
               </NavLink>
             </li>
