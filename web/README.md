@@ -1,6 +1,6 @@
 # web — todoc 프론트엔드
 
-React 19 + TypeScript + Vite. 프로젝트 전체 설명과 실행법은 [루트 README](../README.md)를 보세요.
+React 19 + TypeScript + Vite + Tailwind CSS v4 + Radix UI (ToggleGroup, Tooltip). 프로젝트 전체 설명과 실행법은 [루트 README](../README.md)를 보세요.
 
 ```bash
 npm ci
