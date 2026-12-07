@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
+import { Link } from 'react-router'
 import * as Tabs from '@radix-ui/react-tabs'
 import * as Tooltip from '@radix-ui/react-tooltip'
 import { Activity, Stethoscope, TrendingDown, TrendingUp, Users, Wallet, X } from 'lucide-react'
@@ -235,6 +236,8 @@ export default function RegionDrawer({ region, onClose }: { region: Region | nul
           </Tabs.Content>
           <Tabs.Content value="programs" className="outline-none">
             <Programs region={region} />
+            <Link className="mt-4 inline-block font-semibold text-brand-800 underline"
+              to={`/analysis?region=${encodeURIComponent(region.sigungu)}`}>분석 근거와 후보 선정 기준</Link>
           </Tabs.Content>
         </div>
       </Tabs.Root>
