@@ -1,6 +1,7 @@
 # 도구 설정 전용. 의존성은 requirements*.txt 로 관리한다.
 [tool.pytest.ini_options]
 testpaths = ["analysis/tests"]
+pythonpath = ["analysis"]
 
 [tool.ruff]
 line-length = 130

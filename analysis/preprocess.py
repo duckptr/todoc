@@ -148,10 +148,10 @@ def main():
     health = None
     for var, fname in HEALTH_FILES.items():
         h = load_health(var, fname)
-        health = h if health is None else health.merge(h, on=["sido", "sigungu"], how="outer")
+        health = h if health is None else health.merge(h, on=["sido", "sigungu"], how="outer", validate="one_to_one")
 
     income = load_income()
-    merged = health.merge(income, on=["sido", "sigungu"], how="left", indicator=True)
+    merged = health.merge(income, on=["sido", "sigungu"], how="left", indicator=True, validate="one_to_one")
     miss = merged[merged["_merge"] != "both"][["sido", "sigungu"]]
     if len(miss):
         print("[경고] 소득 매칭 실패:", miss.values.tolist())
@@ -159,7 +159,7 @@ def main():
 
     pop = load_population()
     if pop is not None:
-        merged = merged.merge(pop, on=["sido", "sigungu"], how="left")
+        merged = merged.merge(pop, on=["sido", "sigungu"], how="left", validate="one_to_one")
         miss = merged[merged["aged_ratio"].isna()][["sido", "sigungu"]]
         if len(miss):
             print("[경고] 인구 매칭 실패:", miss.values.tolist())

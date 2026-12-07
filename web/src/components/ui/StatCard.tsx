@@ -22,22 +22,22 @@ export default function StatCard({ label, value, unit, foot, chip, accent = 'neu
   const t = TONE[accent]
   if (compact) {
     return (
-      <div className="card lift group flex items-center gap-3.5 rounded-2xl border border-line px-4 py-3.5">
+      <div className="card lift group flex min-w-0 items-start gap-2 rounded-2xl border border-line px-2.5 py-3 sm:items-center sm:gap-3.5 sm:px-4 sm:py-3.5">
         {Icon && (
-          <span className={`icon-tile size-10 shrink-0 ring-1 transition-transform duration-300 group-hover:scale-105 ${t.tile}`}>
+          <span className={`icon-tile hidden size-10 shrink-0 sm:inline-flex ring-1 transition-transform duration-300 group-hover:scale-105 ${t.tile}`}>
             <Icon size={19} aria-hidden />
           </span>
         )}
         <div className="min-w-0 flex-1">
-          <p className="truncate text-[12px] font-medium text-muted">{label}</p>
-          <p className="num mt-0.5 flex items-baseline gap-2 text-[21px] font-extrabold leading-tight tracking-[-0.02em] text-ink">
-            <span className="truncate">
+          <p className="break-words text-[12px] font-medium text-muted">{label}</p>
+          <p className="num mt-0.5 flex flex-wrap items-baseline gap-x-2 gap-y-1 text-[18px] sm:text-[21px] font-extrabold leading-tight tracking-[-0.02em] text-ink">
+            <span className="min-w-0 break-words">
               {value}
               {unit && <span className="ml-1 text-[12.5px] font-semibold text-muted">{unit}</span>}
             </span>
             {chip && <span className={`rounded-full px-2 py-0.5 text-[11.5px] font-bold ${t.chip}`}>{chip}</span>}
           </p>
-          {foot && <p className="truncate text-[11.5px] text-muted">{foot}</p>}
+          {foot && <p className="break-words text-[11.5px] text-muted">{foot}</p>}
         </div>
       </div>
     )

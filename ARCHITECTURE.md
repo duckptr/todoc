@@ -49,7 +49,6 @@ todoc/
 │     ├─ components/viz/   # ChoroplethMap, Scatter, Legend, DataTable(대체 표)
 │     ├─ lib/data/         # zod 스키마, 로더, 셀렉터
 │     └─ test/
-├─ api/                    # (Phase 6, 선택) 서버리스 에이전트 함수
 └─ .github/workflows/      # ci.yml, deploy.yml
 ```
 
@@ -74,3 +73,13 @@ todoc/
 - 단방향 흐름: `raw → analysis → public/data → web`. 웹은 분석 결과를 읽기만 합니다.
 - 화면의 해석 문구(유의성, 군집 이름 등)는 분석 산출물의 메타데이터에서 생성하고, 코드에 고정하지 않습니다.
 - CI가 "원자료 체크섬 → 파이프라인 재실행 → 커밋된 산출물과 비교"를 매번 검증합니다.
+
+
+## Analysis v2
+
+```text
+원자료 → preprocess.py → merged.csv → analysis.py → 기존 지도·비교·군집 화면
+                                 └→ run_v2.py → analysis/output/v2/report.json → 분석 상세
+```
+
+`data_quality.py`가 원자료 로더별 결과와 가공표, v1의 웹 JSON 일치를 검사합니다. `statistics_v2.py`는 회귀와 지역별 근거를, `model_v2.py`는 시도 그룹 및 무작위 중첩 검증을, `cluster_v2.py`는 군집 비교와 PCA를, `spatial_v2.py`는 저장소 경계 기반 공간 통계를 생성합니다. 기존 MapLibre 및 SVG 대체 지도는 기존 산출물을 사용합니다. v2의 공간 탐색은 같은 경계를 이용하고 경계 코드와 지역명을 JSON으로 제공합니다. 분석 상세 경로는 별도의 지연 청크로 로딩됩니다.

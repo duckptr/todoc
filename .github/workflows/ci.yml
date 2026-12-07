@@ -2,7 +2,7 @@ name: CI
 
 on:
   push:
-    branches: [main, renewal]
+    branches: [main, renewal, analysis-v2]
   pull_request:
 
 permissions:
@@ -36,6 +36,8 @@ jobs:
           cache-dependency-path: web/package-lock.json
       - run: npm ci
       - run: npm run lint
+      - run: npx tsc -b
+      - run: npm audit
       - run: npm test
       - run: npm run build
       - run: npx playwright install --with-deps chromium

@@ -1,7 +1,7 @@
 import { lazy, Suspense, useEffect, useState } from 'react'
 import { HashRouter, NavLink, Route, Routes, useLocation } from 'react-router'
 import * as Tooltip from '@radix-ui/react-tooltip'
-import { ChartScatter, ChevronRight, Database, Layers3, MapPinned, PanelLeftClose, PanelLeftOpen, ShieldCheck, type LucideIcon } from 'lucide-react'
+import { ChartNoAxesCombined, ChartScatter, ChevronRight, Database, Layers3, MapPinned, PanelLeftClose, PanelLeftOpen, ShieldCheck, type LucideIcon } from 'lucide-react'
 import Logo from './components/Logo'
 import MapPage from './pages/MapPage'
 import { gangwon, meta } from './data'
@@ -9,6 +9,7 @@ import { gangwon, meta } from './data'
 // 첫 화면(지도) 외 페이지는 지연 로딩
 const ComparePage = lazy(() => import('./pages/ComparePage'))
 const ClusterPage = lazy(() => import('./pages/ClusterPage'))
+const AnalysisPage = lazy(() => import('./pages/AnalysisPage'))
 const SourcesPage = lazy(() => import('./pages/SourcesPage'))
 
 type NavItem = { to: string; label: string; desc: string; icon: LucideIcon; end?: boolean }
@@ -16,6 +17,7 @@ const NAV: NavItem[] = [
   { to: '/', label: '강원 지도', desc: '예측 대비 건강부담', icon: MapPinned, end: true },
   { to: '/compare', label: '전국 비교', desc: '소득과 건강지표', icon: ChartScatter },
   { to: '/clusters', label: '지역 유형', desc: 'K-means 군집', icon: Layers3 },
+  { to: '/analysis', label: '분석 상세', desc: '모형 진단과 공간 분석', icon: ChartNoAxesCombined },
   { to: '/sources', label: '데이터 출처', desc: '방법과 한계', icon: Database },
 ]
 
@@ -159,11 +161,11 @@ function TopBar({ scrolled }: { scrolled: boolean }) {
                 to={to}
                 end={end}
                 className={({ isActive }) =>
-                  'flex items-center gap-1.5 rounded-full px-3.5 py-2 text-[13px] font-semibold transition-colors active:scale-[0.97] ' +
+                  'flex items-center gap-1.5 rounded-full px-2.5 py-2 text-[12px] sm:px-3.5 sm:text-[13px] font-semibold transition-colors active:scale-[0.97] ' +
                   (isActive ? 'bg-brand-600 text-white shadow-[0_6px_14px_-6px_rgb(4_120_87/0.7)]' : 'bg-white text-ink-2 ring-1 ring-line')
                 }
               >
-                <Icon size={15} aria-hidden />
+                <Icon size={15} aria-hidden className="hidden sm:block" />
                 {label}
               </NavLink>
             </li>
@@ -228,6 +230,7 @@ function Shell() {
                 <Route path="/" element={<MapPage />} />
                 <Route path="/compare" element={<ComparePage />} />
                 <Route path="/clusters" element={<ClusterPage />} />
+                <Route path="/analysis" element={<AnalysisPage key={location.search} />} />
                 <Route path="/sources" element={<SourcesPage />} />
               </Routes>
             </div>
