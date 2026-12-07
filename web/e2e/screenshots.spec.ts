@@ -44,3 +44,23 @@ for (const p of [
     await page.screenshot({ path: `${dir}/${p.name}.png`, fullPage: true })
   })
 }
+
+// 인터랙션 상태 (hover) — 발표 자료용
+test('08-map-hover', async ({ page }) => {
+  await page.goto('/#/')
+  await page.locator('svg path[aria-label="정선군"]').click()
+  await page.locator('svg path[aria-label="철원군"]').hover()
+  await page.waitForTimeout(400)
+  await page.screenshot({ path: `${dir}/08-map-hover.png` })
+})
+
+test('09-compare-hover', async ({ page }) => {
+  await page.goto('/#/compare')
+  await page.getByRole('heading', { level: 1 }).waitFor()
+  const card = page.locator('section', { has: page.locator('#scatter-title') })
+  await card.scrollIntoViewIfNeeded()
+  await page.waitForTimeout(500) // 페이지 등장 애니메이션이 끝난 뒤
+  await page.getByRole('button', { name: /^인제군:/ }).hover()
+  await page.waitForTimeout(400)
+  await card.screenshot({ path: `${dir}/09-compare-hover.png` })
+})

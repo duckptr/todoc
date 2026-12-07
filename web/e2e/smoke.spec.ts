@@ -69,3 +69,46 @@ test('내비게이션으로 모든 페이지 이동', async ({ page }) => {
     await expect(page).toHaveURL((url) => url.hash === path)
   }
 })
+
+test.describe('인터랙션', () => {
+  test('지도 hover: 지역 강조와 실제 값 툴팁', async ({ page, isMobile }) => {
+    test.skip(isMobile, '마우스 hover 전용')
+    await page.goto('/#/')
+    await page.locator('svg path[aria-label="인제군"]').hover()
+    await expect(page.locator('path.region-lift')).toHaveCount(1)
+    await expect(page.getByText('인제군 · 예측 대비 건강부담')).toBeVisible()
+  })
+
+  test('산점도 hover: 지역 이름·값 툴팁과 보조선', async ({ page, isMobile }) => {
+    test.skip(isMobile, '마우스 hover 전용')
+    await page.goto('/#/compare')
+    await page.getByRole('button', { name: /^인제군:/ }).hover()
+    await expect(page.getByText('강원특별자치도 인제군', { exact: true })).toBeVisible()
+    await expect(page.locator('[aria-live="polite"]')).toContainText('강원특별자치도 인제군')
+  })
+
+  test('지표 막대 툴팁: 실제·예측·중앙값', async ({ page, isMobile }) => {
+    test.skip(isMobile, '마우스 hover 전용')
+    await page.goto('/#/')
+    await page.locator('svg path[aria-label="인제군"]').click()
+    await page.getByRole('group', { name: /^현재흡연율: 실제/ }).hover()
+    await expect(page.getByRole('tooltip')).toContainText('전국 중앙값')
+  })
+
+  test('모바일: 지도에서 선택하면 상세 패널로 이동', async ({ page, isMobile }) => {
+    test.skip(!isMobile, '좁은 화면 전용')
+    await page.goto('/#/')
+    await page.locator('svg path[aria-label="정선군"]').click()
+    await expect(page.getByRole('heading', { name: '정선군', level: 2 })).toBeInViewport()
+  })
+
+  test('prefers-reduced-motion: 전환 효과 없이 정상 동작', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    await page.goto('/#/compare')
+    await page.getByRole('radio', { name: '비만율' }).click()
+    const dur = await page.locator('.pt-move').first().evaluate((el) => getComputedStyle(el).transitionDuration)
+    expect(parseFloat(dur)).toBeLessThan(0.01)
+    await page.getByRole('navigation').getByRole('link', { name: '지역 유형' }).click()
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('전국 시군구 유형 분류')
+  })
+})

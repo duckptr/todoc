@@ -79,10 +79,7 @@ export default function ComparePage() {
         {INDICATORS.map((k) => {
           const r = correlation.pearson[correlation.vars.indexOf(k)][iIdx]
           return (
-            <div
-              className="rounded-[var(--radius-card)] border border-line bg-surface px-5 py-4 shadow-[var(--shadow-card)]"
-              key={k}
-            >
+            <div className="card lift rounded-[var(--radius-card)] border border-line px-5 py-4" key={k}>
               <p className="text-[13px] font-medium text-muted">{LABEL[k]} × 소득</p>
               <div className="mt-2 flex items-end gap-5">
                 <div>
@@ -168,39 +165,90 @@ export default function ComparePage() {
               {y === 'burden' ? ' (z)' : ' (%)'}
             </text>
 
-            <line x1={x(x0)} y1={ySc(lineAt(x0))} x2={x(x1)} y2={ySc(lineAt(x1))} stroke="#0f1d2b" strokeWidth={2} />
+            {/* 회귀선: 지표를 바꾸면 새로 그려지며 서서히 나타난다 */}
+            <line
+              key={'fit-' + y}
+              x1={x(x0)}
+              y1={ySc(lineAt(x0))}
+              x2={x(x1)}
+              y2={ySc(lineAt(x1))}
+              stroke="#0f1d2b"
+              strokeWidth={2}
+              className="animate-fade-in"
+            />
 
+            {/* 호버한 점의 보조선과 축 값 (실제 데이터) */}
+            {hovered && (
+              <g pointerEvents="none" aria-hidden className="animate-fade-in">
+                <line
+                  x1={x(hovered.income)}
+                  x2={x(hovered.income)}
+                  y1={ySc(hovered[y])}
+                  y2={H - M.b}
+                  stroke="#5f6d7b"
+                  strokeDasharray="3 3"
+                />
+                <line x1={M.l} x2={x(hovered.income)} y1={ySc(hovered[y])} y2={ySc(hovered[y])} stroke="#5f6d7b" strokeDasharray="3 3" />
+                <g transform={`translate(${x(hovered.income)} ${H - M.b + 2})`}>
+                  <rect x={-34} y={0} width={68} height={20} rx={5} fill="#0f1d2b" />
+                  <text y={14} textAnchor="middle" className="num fill-white text-[11.5px] font-semibold">
+                    {Math.round(hovered.income).toLocaleString('ko-KR')}
+                  </text>
+                </g>
+                <g transform={`translate(${M.l - 4} ${ySc(hovered[y])})`}>
+                  <rect x={-50} y={-10} width={50} height={20} rx={5} fill="#0f1d2b" />
+                  <text x={-25} y={4} textAnchor="middle" className="num fill-white text-[11.5px] font-semibold">
+                    {y === 'burden' ? fmt2(hovered[y]) : fmt1(hovered[y])}
+                  </text>
+                </g>
+              </g>
+            )}
+
+            {/* 점: 위치를 transform으로 지정해 지표 전환 시 새 위치로 미끄러지듯 이동 */}
             {regions
               .filter((r) => !r.is_gangwon)
               .map((r) => (
-                <g key={key(r)} {...point(r)}>
-                  <circle data-point cx={x(r.income)} cy={ySc(r[y])} r={4} fill={CONTEXT} fillOpacity={hover === key(r) ? 1 : 0.6} />
-                  <circle cx={x(r.income)} cy={ySc(r[y])} r={10} fill="transparent" />
+                <g
+                  key={key(r)}
+                  className="pt-move"
+                  style={{ transform: `translate(${x(r.income)}px, ${ySc(r[y])}px)` }}
+                  {...point(r)}
+                >
+                  <circle
+                    data-point
+                    r={4}
+                    fill={hover === key(r) ? '#5f6d7b' : CONTEXT}
+                    fillOpacity={hover === key(r) ? 1 : 0.6}
+                    className="pt-dot"
+                    data-active={hover === key(r)}
+                  />
+                  <circle r={10} fill="transparent" />
                 </g>
               ))}
             {gw.map((r) => (
               <g
                 key={r.sigungu}
+                className="pt-move outline-none [&:focus-visible>circle:first-child]:stroke-ink"
+                style={{ transform: `translate(${x(r.income)}px, ${ySc(r[y])}px)` }}
                 {...point(r)}
                 tabIndex={0}
                 role="button"
                 aria-label={`${r.sigungu}: 총급여 ${fmtMoney(r.income)}, ${LABEL[y]} ${fmtY(r[y])}`}
-                className="outline-none [&:focus-visible>circle:first-child]:stroke-ink"
               >
                 <circle
                   data-point
-                  cx={x(r.income)}
-                  cy={ySc(r[y])}
-                  r={hover === key(r) ? 7.5 : 6}
+                  r={6}
                   fill={GANGWON}
                   stroke="#fff"
                   strokeWidth={2}
+                  className="pt-dot"
+                  data-active={hover === key(r)}
+                  style={{ filter: 'drop-shadow(0 1px 2px rgb(15 29 43 / 0.25))' }}
                 />
-                <circle cx={x(r.income)} cy={ySc(r[y])} r={12} fill="transparent" />
+                <circle r={12} fill="transparent" />
                 {(labeled.has(r.sigungu) || hover === key(r)) && (
                   <text
-                    x={x(r.income) + 10}
-                    y={ySc(r[y])}
+                    x={11}
                     dy="0.35em"
                     className="fill-ink text-[12px] font-semibold"
                     style={{ paintOrder: 'stroke', stroke: '#fff', strokeWidth: 3, strokeLinejoin: 'round' }}
@@ -214,7 +262,7 @@ export default function ComparePage() {
 
           {hovered && (
             <div
-              className="pointer-events-none absolute z-10 -translate-x-1/2 -translate-y-[calc(100%+14px)] rounded-lg border border-line bg-surface px-3 py-2 shadow-lg"
+              className="pointer-events-none absolute z-10 -translate-x-1/2 -translate-y-[calc(100%+16px)] rounded-lg border border-line bg-surface px-3 py-2 shadow-[var(--shadow-pop)] transition-[left,top] duration-150 ease-[var(--ease-soft)]"
               style={{ left: `${(x(hovered.income) / W) * 100}%`, top: `${(ySc(hovered[y]) / H) * 100}%` }}
               aria-hidden
             >

@@ -75,7 +75,7 @@ export default function SourcesPage() {
             </thead>
             <tbody className="divide-y divide-line align-top">
               {SOURCES.filter((s) => meta.has_aged_ratio || !s.name.includes('연앙인구')).map((s) => (
-                <tr key={s.name}>
+                <tr key={s.name} className="transition-colors duration-150 hover:bg-subtle/70">
                   <td className="max-w-[340px] px-5 py-3.5 sm:px-6">
                     <a
                       href={s.url}
@@ -101,7 +101,7 @@ export default function SourcesPage() {
           <CardHeader id="method-title" title="분석 방법" />
           <dl className="divide-y divide-line px-5 sm:px-6">
             {METHODS.map(([t, d]) => (
-              <div key={t} className="grid gap-1 py-3 sm:grid-cols-[7.5em_1fr] sm:gap-4">
+              <div key={t} className="-mx-2 grid gap-1 rounded-md px-2 py-3 transition-colors duration-150 hover:bg-subtle/70 sm:grid-cols-[7.5em_1fr] sm:gap-4">
                 <dt className="text-[13.5px] font-semibold text-ink">{t}</dt>
                 <dd className="text-[13.5px] leading-relaxed text-ink-2">{d}</dd>
               </div>

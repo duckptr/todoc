@@ -1,12 +1,20 @@
-import type { HTMLAttributes, ReactNode } from 'react'
+import type { HTMLAttributes, ReactNode, Ref } from 'react'
 
-export function Card({ children, className = '', as: Tag = 'section', ...rest }: {
+/**
+ * 카드. hover 효과
+ *  - lift: 살짝 떠오름 (작은 카드용)
+ *  - glow: 그림자만 깊어짐 (지도·표처럼 큰 카드용)
+ */
+export function Card({ children, className = '', as: Tag = 'section', hover = 'glow', ref, ...rest }: {
   children: ReactNode
   className?: string
   as?: 'section' | 'div' | 'article' | 'aside'
+  hover?: 'lift' | 'glow' | 'none'
+  ref?: Ref<HTMLElement>
 } & HTMLAttributes<HTMLElement>) {
+  const fx = hover === 'none' ? '' : hover
   return (
-    <Tag className={`rounded-[var(--radius-card)] border border-line bg-surface shadow-[var(--shadow-card)] ${className}`} {...rest}>
+    <Tag ref={ref as Ref<HTMLDivElement>} className={`card ${fx} rounded-[var(--radius-card)] border border-line ${className}`} {...rest}>
       {children}
     </Tag>
   )

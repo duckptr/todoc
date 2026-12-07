@@ -26,9 +26,9 @@ export default function ClusterPage() {
 
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4 lg:gap-4">
         {clusters.profiles.map((p) => (
-          <Card as="article" key={p.id} className="flex flex-col px-5 py-4" aria-label={`${p.id + 1}. ${clusterName(p.id)}`}>
+          <Card as="article" hover="lift" key={p.id} className="group flex flex-col px-5 py-4" aria-label={`${p.id + 1}. ${clusterName(p.id)}`}>
             <div className="flex items-center gap-2">
-              <span aria-hidden className="size-3 rounded-[4px]" style={{ background: CLUSTER_COLORS[p.id] }} />
+              <span aria-hidden className="size-3 rounded-[4px] transition-transform duration-300 group-hover:scale-125" style={{ background: CLUSTER_COLORS[p.id] }} />
               <p className="text-[12px] font-semibold text-muted">유형 {p.id + 1}</p>
             </div>
             <h2 className="mt-1.5 text-[18px] font-bold tracking-tight text-ink">{clusterName(p.id)}</h2>
@@ -70,7 +70,7 @@ export default function ClusterPage() {
             </thead>
             <tbody className="divide-y divide-line">
               {clusters.profiles.map((p) => (
-                <tr key={p.id}>
+                <tr key={p.id} className="transition-colors duration-150 hover:bg-subtle/70">
                   <td className="whitespace-nowrap px-5 py-3 font-medium text-ink sm:px-6">
                     <span aria-hidden className="mr-2 inline-block size-2.5 rounded-[3px]" style={{ background: CLUSTER_COLORS[p.id] }} />
                     {p.id + 1}. {clusterName(p.id)}
@@ -112,8 +112,8 @@ export default function ClusterPage() {
                 <span className={chosen ? 'font-bold text-ink' : 'text-ink-2'}>k={k}</span>
                 <span className="h-2.5 rounded-r-[4px] bg-subtle" aria-hidden>
                   <span
-                    className={'block h-full rounded-r-[4px] ' + (chosen ? 'bg-accent' : 'bg-line-strong')}
-                    style={{ width: `${(v / maxSil) * 100}%` }}
+                    className={'block h-full origin-left animate-grow-x rounded-r-[4px] ' + (chosen ? 'bg-accent' : 'bg-line-strong')}
+                    style={{ width: `${(v / maxSil) * 100}%`, animationDelay: `${Number(k) * 40}ms` }}
                   />
                 </span>
                 <span className={'num text-right ' + (chosen ? 'font-bold text-ink' : 'text-ink-2')}>{v.toFixed(3)}</span>

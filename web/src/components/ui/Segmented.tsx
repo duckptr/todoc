@@ -21,7 +21,7 @@ export default function Segmented<T extends string>({ items, value, onChange, la
         <ToggleGroup.Item
           key={it.value}
           value={it.value}
-          className="rounded-[7px] px-3 py-1.5 text-[13px] font-medium text-muted transition-colors hover:text-ink data-[state=on]:bg-surface data-[state=on]:text-ink data-[state=on]:shadow-[0_1px_2px_rgb(15_29_43/0.08),0_0_0_1px_rgb(15_29_43/0.06)]"
+          className="rounded-[7px] px-3 py-1.5 text-[13px] font-medium text-muted transition-[color,background-color,box-shadow,transform] duration-200 ease-[var(--ease-soft)] hover:bg-white/60 hover:text-ink active:scale-[0.97] data-[state=on]:bg-surface data-[state=on]:text-ink data-[state=on]:shadow-[0_1px_2px_rgb(15_29_43/0.08),0_0_0_1px_rgb(15_29_43/0.06)]"
         >
           {it.label}
         </ToggleGroup.Item>

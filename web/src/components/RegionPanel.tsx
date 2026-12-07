@@ -1,5 +1,6 @@
 import { INDICATORS, LABEL, meta, clusterName, CLUSTER_COLORS, type Region } from '../data'
 import { fmt1, fmtMoney, fmtSigned, valueColor } from '../scales'
+import * as Tooltip from '@radix-ui/react-tooltip'
 import InfoTip from './ui/InfoTip'
 
 /** 지표 막대 위치: 전국 최소~최대 대신 중앙값 ± 3*IQR 범위로 정규화 */
@@ -14,7 +15,7 @@ function pos(indicator: string, v: number) {
 export default function RegionPanel({ region }: { region: Region | null }) {
   if (!region) {
     return (
-      <div className="flex h-full min-h-[320px] flex-col items-center justify-center px-8 py-12 text-center">
+      <div className="flex h-full min-h-[320px] animate-fade-in flex-col items-center justify-center px-8 py-12 text-center">
         <svg width="40" height="40" viewBox="0 0 24 24" fill="none" aria-hidden className="text-line-strong">
           <path
             d="M12 21s-7-5.6-7-11a7 7 0 1 1 14 0c0 5.4-7 11-7 11Z"
@@ -37,6 +38,7 @@ export default function RegionPanel({ region }: { region: Region | null }) {
 
   return (
     <div className="px-5 py-5 sm:px-6">
+      <div key={region.sigungu} className="animate-fade-in">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <h2 className="text-[24px] font-bold tracking-tight text-ink">{region.sigungu}</h2>
         <span className="inline-flex items-center gap-1.5 rounded-full border border-line bg-subtle px-2.5 py-1 text-[12px] font-medium text-ink-2">
@@ -69,6 +71,7 @@ export default function RegionPanel({ region }: { region: Region | null }) {
           </div>
         )}
       </dl>
+      </div>
 
       <div className="mt-6">
         <h3 className="flex items-center gap-1.5 text-[13px] font-semibold text-ink-2">
@@ -78,9 +81,17 @@ export default function RegionPanel({ region }: { region: Region | null }) {
             높습니다(나쁨).
           </InfoTip>
         </h3>
-        <ul className="mt-2 divide-y divide-line">
+        <ul className="mt-1">
           {INDICATORS.map((k) => (
-            <li className="grid grid-cols-[7.5em_1fr_4.2em] items-center gap-3 py-2.5 text-[13.5px]" key={k}>
+            <li key={k}>
+              <Tooltip.Root delayDuration={80}>
+                <Tooltip.Trigger asChild>
+                  <div
+                    tabIndex={0}
+                    role="group"
+                    aria-label={`${LABEL[k]}: 실제 ${fmt1(region[k])}%, 예측 ${fmt1(region[`${k}_pred`])}%, 전국 중앙값 ${fmt1(meta.national[k].median)}%`}
+                    className="group -mx-2 grid grid-cols-[7.5em_1fr_4.2em] items-center gap-3 rounded-lg px-2 py-2.5 text-[13.5px] outline-none transition-colors duration-200 hover:bg-subtle focus-visible:bg-subtle"
+                  >
               <span className="text-ink-2">{LABEL[k]}</span>
               <div className="relative h-1.5 rounded-full bg-neutral" aria-hidden>
                 <span
@@ -88,11 +99,11 @@ export default function RegionPanel({ region }: { region: Region | null }) {
                   style={{ left: `${pos(k, meta.national[k].median)}%` }}
                 />
                 <span
-                  className="absolute -top-[5px] h-4 -translate-x-1/2 border-l-2 border-dashed border-muted"
+                  className="absolute -top-[5px] h-4 -translate-x-1/2 border-l-2 border-dashed border-muted transition-[left] duration-500 ease-[var(--ease-soft)]"
                   style={{ left: `${pos(k, region[`${k}_pred`])}%` }}
                 />
                 <span
-                  className="absolute -top-[5px] size-4 -translate-x-1/2 rounded-full border-2 border-white shadow-[0_0_0_1px_rgb(15_29_43/0.15)]"
+                  className="absolute -top-[5px] size-4 -translate-x-1/2 rounded-full border-2 border-white shadow-[0_0_0_1px_rgb(15_29_43/0.15),0_2px_4px_rgb(15_29_43/0.15)] transition-[left,background-color,transform] duration-500 ease-[var(--ease-soft)] group-hover:scale-125"
                   style={{ left: `${pos(k, region[k])}%`, background: valueColor(k)(region[k]) }}
                 />
               </div>
@@ -100,6 +111,33 @@ export default function RegionPanel({ region }: { region: Region | null }) {
                 <span className="font-bold text-ink">{fmt1(region[k])}%</span>
                 <span className="block text-[11.5px] text-muted">예측 {fmt1(region[`${k}_pred`])}</span>
               </span>
+                  </div>
+                </Tooltip.Trigger>
+                <Tooltip.Portal>
+                  <Tooltip.Content
+                    side="top"
+                    sideOffset={4}
+                    className="tip z-50 min-w-[190px] rounded-lg border border-line bg-surface px-3.5 py-2.5 text-[12.5px] shadow-[var(--shadow-pop)]"
+                  >
+                    <p className="font-semibold text-ink">
+                      {region.sigungu} · {LABEL[k]}
+                    </p>
+                    <dl className="num mt-1.5 grid grid-cols-[auto_auto] gap-x-4 gap-y-0.5 text-ink-2">
+                      <dt>실제 값</dt>
+                      <dd className="text-right font-bold text-ink">{fmt1(region[k])}%</dd>
+                      <dt>예측 값</dt>
+                      <dd className="text-right">{fmt1(region[`${k}_pred`])}%</dd>
+                      <dt>전국 중앙값</dt>
+                      <dd className="text-right">{fmt1(meta.national[k].median)}%</dd>
+                      <dt>예측 대비</dt>
+                      <dd className={'text-right font-semibold ' + (region[`${k}_resid_z`] > 0 ? 'text-worse' : 'text-better')}>
+                        {fmtSigned(region[`${k}_resid_z`])} SD
+                      </dd>
+                    </dl>
+                    <Tooltip.Arrow className="fill-white" />
+                  </Tooltip.Content>
+                </Tooltip.Portal>
+              </Tooltip.Root>
             </li>
           ))}
         </ul>
@@ -123,9 +161,13 @@ export default function RegionPanel({ region }: { region: Region | null }) {
             전국 상위 25%이거나 예측보다 크게 나쁜 지표가 없습니다.
           </p>
         )}
-        <ul className="mt-2 space-y-2">
-          {programs.map((p) => (
-            <li className="rounded-lg border border-line px-4 py-3" key={p.indicator}>
+        <ul key={region.sigungu} className="mt-2 space-y-2">
+          {programs.map((p, i) => (
+            <li
+              className="card lift animate-fade-in rounded-lg border border-line px-4 py-3"
+              style={{ animationDelay: `${i * 50}ms` }}
+              key={p.indicator}
+            >
               <p className="text-[14px] font-semibold text-ink">{p.title}</p>
               <p className="mt-0.5 text-[12.5px] font-medium text-worse">
                 {LABEL[p.indicator]}: {p.reason}

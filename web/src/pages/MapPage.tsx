@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import GangwonMap, { type MapMode } from '../components/GangwonMap'
 import RegionPanel from '../components/RegionPanel'
 import { Card, CardHeader } from '../components/ui/Card'
@@ -17,6 +17,16 @@ export default function MapPage() {
   useDocumentTitle('강원 지도')
   const [mode, setMode] = useState<MapMode>('resid')
   const [selected, setSelected] = useState<string | null>(null)
+  const panelRef = useRef<HTMLElement>(null)
+
+  // 좁은 화면에서는 상세 패널이 지도 아래에 있으므로, 선택하면 패널로 부드럽게 이동
+  const select = (name: string) => {
+    setSelected(name)
+    if (window.matchMedia('(max-width: 1023px)').matches) {
+      const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+      requestAnimationFrame(() => panelRef.current?.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' }))
+    }
+  }
 
   const worseCount = gangwon.filter((r) => r.burden_resid_z > 0).length
   const ranked = [...gangwon].sort((a, b) => b.burden_resid_z - a.burden_resid_z)
@@ -108,7 +118,7 @@ export default function MapPage() {
             />
           </div>
           <div className="px-2 pb-2 pt-2 sm:px-6">
-            <GangwonMap mode={mode} selected={selected} onSelect={setSelected} />
+            <GangwonMap mode={mode} selected={selected} onSelect={select} />
           </div>
           <div className="flex flex-wrap items-end justify-between gap-4 border-t border-line px-5 py-4 sm:px-6">
             <DivergingLegend {...legend} />
@@ -116,7 +126,7 @@ export default function MapPage() {
           </div>
         </Card>
 
-        <Card className="lg:col-span-5" as="aside" aria-label="선택한 시군 상세">
+        <Card ref={panelRef} className="scroll-mt-28 lg:col-span-5" as="aside" aria-label="선택한 시군 상세">
           <RegionPanel region={selected ? byName.get(selected) ?? null : null} />
         </Card>
       </div>
@@ -145,22 +155,24 @@ export default function MapPage() {
                 <li key={r.sigungu}>
                   <button
                     className={
-                      'grid w-full grid-cols-[1.6em_4.6em_1fr_3.2em] items-center gap-3 rounded-lg px-2 py-[7px] text-left text-[13.5px] transition-colors ' +
+                      'group grid w-full grid-cols-[1.6em_4.6em_1fr_3.2em] items-center gap-3 rounded-lg px-2 py-[7px] text-left text-[13.5px] transition-[background-color,transform] duration-200 active:scale-[0.99] ' +
                       (isSel ? 'bg-accent-soft' : 'hover:bg-subtle')
                     }
                     aria-pressed={isSel}
-                    onClick={() => setSelected(r.sigungu)}
+                    onClick={() => select(r.sigungu)}
                   >
                     <span className="num text-[12px] text-muted">{i + 1}</span>
-                    <span className={'font-medium ' + (isSel ? 'text-accent' : 'text-ink')}>{r.sigungu}</span>
+                    <span className={'font-medium transition-colors ' + (isSel ? 'text-accent' : 'text-ink group-hover:text-accent')}>{r.sigungu}</span>
                     <span className="relative h-3" aria-hidden>
                       <span className="absolute inset-y-[-3px] left-1/2 w-px bg-line-strong" />
                       <span
-                        className="absolute inset-y-0 rounded-[3px]"
+                        className="absolute inset-y-0 animate-grow-x rounded-[3px] transition-[filter,transform] duration-200 group-hover:scale-y-[1.25] group-hover:brightness-95"
                         style={{
                           left: v >= 0 ? '50%' : `${50 - width}%`,
                           width: `${width}%`,
                           background: residColor(r.burden_resid_z),
+                          transformOrigin: v >= 0 ? 'left center' : 'right center',
+                          animationDelay: `${i * 25}ms`,
                         }}
                       />
                     </span>
@@ -195,7 +207,7 @@ export default function MapPage() {
                   const isMoney = k === 'income'
                   const diff = g - n
                   return (
-                    <tr key={k}>
+                    <tr key={k} className="transition-colors duration-150 hover:bg-subtle/70">
                       <td className="py-2.5 text-ink-2">{LABEL[k]}</td>
                       <td className="num py-2.5 text-right font-semibold text-ink">{isMoney ? fmtMoney(g) : `${fmt1(g)}%`}</td>
                       <td className="num py-2.5 text-right text-ink-2">{isMoney ? fmtMoney(n) : `${fmt1(n)}%`}</td>

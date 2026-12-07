@@ -33,7 +33,43 @@
   --color-context: #a3adb8;
 
   --radius-card: 14px;
-  --shadow-card: 0 1px 2px rgb(15 29 43 / 0.04), 0 1px 3px rgb(15 29 43 / 0.06);
+
+  /* 입체감: 여러 겹의 부드러운 그림자 (가까운 그림자 + 넓게 퍼지는 그림자) */
+  --shadow-card: 0 0 0 1px rgb(15 29 43 / 0.02), 0 1px 2px rgb(15 29 43 / 0.04), 0 2px 6px -1px rgb(15 29 43 / 0.05);
+  --shadow-raised: 0 0 0 1px rgb(15 29 43 / 0.03), 0 2px 4px rgb(15 29 43 / 0.04), 0 10px 20px -6px rgb(15 29 43 / 0.1),
+    0 22px 40px -18px rgb(15 29 43 / 0.14);
+  --shadow-pop: 0 4px 10px rgb(15 29 43 / 0.08), 0 16px 32px -10px rgb(15 29 43 / 0.2);
+
+  /* 모션: 짧고 감속하는 곡선만 사용 */
+  --ease-soft: cubic-bezier(0.22, 1, 0.36, 1);
+  --animate-page-in: page-in 360ms var(--ease-soft) both;
+  --animate-fade-in: fade-in 260ms var(--ease-soft) both;
+  --animate-pop-in: pop-in 180ms var(--ease-soft) both;
+  --animate-grow-x: grow-x 700ms var(--ease-soft) both;
+
+  @keyframes page-in {
+    from {
+      opacity: 0;
+      transform: translateY(10px);
+    }
+  }
+  @keyframes fade-in {
+    from {
+      opacity: 0;
+      transform: translateY(4px);
+    }
+  }
+  @keyframes pop-in {
+    from {
+      opacity: 0;
+      transform: translateY(2px) scale(0.97);
+    }
+  }
+  @keyframes grow-x {
+    from {
+      transform: scaleX(0);
+    }
+  }
 }
 
 @layer base {
@@ -73,5 +109,84 @@
 @layer components {
   .num {
     font-variant-numeric: tabular-nums;
+  }
+
+  /* 카드 공통: 그림자 전환. hover 상승은 .lift 를 붙인 카드만 */
+  .card {
+    background: linear-gradient(180deg, #ffffff 0%, #fdfdfe 100%);
+    box-shadow: var(--shadow-card);
+    transition:
+      box-shadow 260ms var(--ease-soft),
+      transform 260ms var(--ease-soft),
+      border-color 260ms var(--ease-soft);
+  }
+  @media (hover: hover) {
+    .card.lift:hover {
+      box-shadow: var(--shadow-raised);
+      border-color: var(--color-line-strong);
+      transform: translateY(-3px);
+    }
+    .card.glow:hover {
+      box-shadow: var(--shadow-raised);
+    }
+  }
+
+  /* 지도 지역 */
+  .region {
+    transition:
+      fill 420ms var(--ease-soft),
+      opacity 220ms var(--ease-soft);
+  }
+  .map-dim .region:not([data-hover='true']) {
+    opacity: 0.62;
+  }
+  .region-lift {
+    filter: drop-shadow(0 6px 8px rgb(15 29 43 / 0.28));
+    transform: translateY(-3px);
+    animation: region-lift 220ms var(--ease-soft) both;
+  }
+  @keyframes region-lift {
+    from {
+      transform: translateY(0);
+      filter: drop-shadow(0 0 0 rgb(15 29 43 / 0));
+    }
+  }
+  .region-outline {
+    stroke-dasharray: 1;
+    animation: draw-outline 560ms var(--ease-soft) both;
+  }
+  @keyframes draw-outline {
+    from {
+      stroke-dashoffset: 1;
+    }
+    to {
+      stroke-dashoffset: 0;
+    }
+  }
+
+  /* 산점도 점: 지표 전환 시 위치가 부드럽게 이동 */
+  .pt-move {
+    transition: transform 620ms var(--ease-soft);
+  }
+  .pt-dot {
+    transform-box: fill-box;
+    transform-origin: center;
+    transition: transform 160ms var(--ease-soft), fill-opacity 160ms;
+  }
+  .pt-dot[data-active='true'] {
+    transform: scale(1.4);
+  }
+
+  /* Radix 툴팁 등장 */
+  .tip[data-state='delayed-open'],
+  .tip[data-state='instant-open'] {
+    animation: var(--animate-pop-in);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .card.lift:hover,
+  .region-lift {
+    transform: none !important;
   }
 }

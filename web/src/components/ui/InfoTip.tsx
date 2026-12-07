@@ -9,7 +9,7 @@ export default function InfoTip({ label, children }: { label: string; children: 
         <button
           type="button"
           aria-label={`${label} 설명`}
-          className="inline-flex size-[18px] items-center justify-center rounded-full border border-line-strong align-[-3px] text-[11px] font-bold text-muted hover:border-ink-2 hover:text-ink"
+          className="inline-flex size-[18px] items-center justify-center rounded-full border border-line-strong align-[-3px] text-[11px] font-bold text-muted transition-colors duration-200 hover:border-accent hover:bg-accent-soft hover:text-accent data-[state=delayed-open]:border-accent data-[state=delayed-open]:text-accent"
         >
           ?
         </button>
@@ -18,7 +18,7 @@ export default function InfoTip({ label, children }: { label: string; children: 
         <Tooltip.Content
           side="top"
           sideOffset={6}
-          className="z-50 max-w-[280px] rounded-lg bg-ink px-3 py-2 text-[12.5px] leading-relaxed text-white shadow-lg"
+          className="tip z-50 max-w-[280px] rounded-lg bg-ink px-3 py-2 text-[12.5px] leading-relaxed text-white shadow-[var(--shadow-pop)]"
         >
           {children}
           <Tooltip.Arrow className="fill-ink" />
