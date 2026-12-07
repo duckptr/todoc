@@ -41,9 +41,9 @@ def main():
     output.write_text(
         json.dumps(result, ensure_ascii=False, allow_nan=False, default=json_scalar, separators=(",", ":")) + "\n",
         encoding="utf-8",
+        newline="\n",
     )
 
 
 if __name__ == "__main__":
     main()
-

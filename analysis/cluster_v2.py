@@ -58,4 +58,3 @@ def cluster(frame):
             for i, row in frame.iterrows()
         ],
     }
-

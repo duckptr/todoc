@@ -103,4 +103,3 @@ def spatial(frame, fits):
     for measure, p in zip(measures.values(), multipletests([m["p"] for m in measures.values()], method="holm")[1]):
         measure["holm_p"] = p
     return {"regions": rows, "permutations": PERMUTATIONS, "status": "ok", "measures": measures}
-

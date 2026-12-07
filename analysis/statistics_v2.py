@@ -130,4 +130,3 @@ def regions(frame, fits):
             "programs": sorted(programs, key=lambda p: (-p["priority"], -estimates[p["indicator"]]["residual_z"])),
         })
     return result
-

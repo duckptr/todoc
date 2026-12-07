@@ -69,4 +69,3 @@ def evaluate(frame):
                     "folds": folds,
                 })
     return result
-
