@@ -293,6 +293,14 @@
 
 [분석 보고서](docs/ANALYSIS_REPORT.md) · [모형 비교](docs/MODEL_COMPARISON.md) · [검증 보고서](docs/VALIDATION_REPORT.md)
 
-## ?? ?? ?? ??
+## 운영 링크 문서 갱신
 
-- ?? analysis-v2? README? ? ?? ??? ????. GitHub CLI? About Website ?? ??? API ???? 443? ?? ??? ?? ???? ??? ???? ???.
+- 로컬 analysis-v2의 README에 새 운영 주소를 반영했다. GitHub CLI의 About Website 변경 요청은 API 호스트의 443번 포트 연결이 실행 환경에서 차단돼 반영하지 못했다.
+
+
+## 최종 README와 종합 보고서
+
+- README를 현재 구현 상태 중심의 한국어 프로젝트 소개로 다시 작성했다. 공식 링크와 배지는 새 주소를 가리키며, 운영 사이트와 로컬 분석 기능의 제공 범위를 상단에 표시했다. 배지 파일, 대표 이미지와 문서 상대 링크를 검사했다.
+- 종합 보고서에서 기존 정밀도 CSV와 상세 분석 산출물을 대조했다. 전국 229곳의 건강부담·잔차 순위는 모두 일치했고, 전국 39곳의 군집 번호가 달라졌다. 강원의 기준 후보 조합 39건과 지역 내 후보 표시 순서는 동일했다. 두 검증 방식의 6개 모형 평가, 공간 통계, Phase별 상태와 남은 항목을 정리했다. [최종 종합 보고서](docs/FINAL_REPORT.md)
+- 현재 소스로 로컬 Production 빌드를 확인하고 Playwright 스크린샷 시나리오 6건으로 데스크톱·모바일 PNG 21장을 다시 촬영했다. 종합 보고 단계에 Ruff 및 Python 17건을 다시 통과했다.
+- GitHub CLI의 Website 변경 재시도는 api.github.com의 HTTPS 연결 단계에서 차단됐다. 공개 저장소 About에는 기존 주소가 표시됐다. npm 레지스트리도 연결되지 않아 감사를 재실행하지 못했다. 새 운영 주소의 HTTP 응답은 이 환경에서 검증하지 못했다. main과 Vercel 운영 배포에 변경을 적용하지 않았다.
