@@ -104,4 +104,5 @@ export function clusterName(id: number): string {
   return p.tags.slice(0, 2).join(', ')
 }
 
-export const CLUSTER_COLORS = ['#2E6F95', '#7FA7BF', '#B9B3A3', '#B5443B', '#6B5B95', '#5E8C61', '#C99A3B']
+// 범주형 팔레트 고정 순서 (색각이상 검증 통과: blue, orange, aqua, yellow). 색만으로 구분하지 않도록 항상 이름을 함께 표시
+export const CLUSTER_COLORS = ['#257de0', '#f47230', '#00b894', '#f2a600', '#ee7fac', '#008a17', '#6a4ce2']

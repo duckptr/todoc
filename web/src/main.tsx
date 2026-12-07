@@ -1,6 +1,6 @@
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
-import '@kfonts/nanum-square-round/index.css'
+import 'pretendard/dist/web/variable/pretendardvariable-dynamic-subset.css'
 import '@fontsource/nunito/900.css'
 import './index.css'
 import App from './App.tsx'

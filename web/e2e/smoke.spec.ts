@@ -17,12 +17,12 @@ test('강원 지도: 헤드라인, 지도 선택, 상세 패널, 지표 전환, 
   await expect(page.getByRole('heading', { name: '인제군', level: 2 })).toBeVisible()
   await expect(page.getByText('우선 검토할 보건 프로그램')).toBeVisible()
 
-  const smoking = page.getByRole('button', { name: '현재흡연율' }).first()
+  const smoking = page.getByRole('radio', { name: '현재흡연율' })
   await smoking.click()
-  await expect(smoking).toHaveAttribute('aria-pressed', 'true')
+  await expect(smoking).toBeChecked()
 
   // 순위 목록에서 지역을 누르면 패널이 바뀐다
-  await page.getByRole('button', { name: /^횡성군\s*[-+]/ }).click()
+  await page.getByRole('listitem').getByRole('button', { name: /횡성군/ }).click()
   await expect(page.getByRole('heading', { name: '횡성군', level: 2 })).toBeVisible()
 })
 
@@ -37,16 +37,17 @@ test('지도 지역은 키보드(Enter)로도 선택된다', async ({ page }) =>
 test('전국 비교: 산점도 229개 점과 지표 전환', async ({ page }) => {
   await page.goto('/#/compare')
   await expect(page.getByRole('heading', { level: 1 })).toContainText('229')
-  await expect(page.locator('svg circle')).toHaveCount(229)
-  const btn = page.getByRole('button', { name: '비만율' })
+  await expect(page.locator('svg circle[data-point]')).toHaveCount(229)
+  const btn = page.getByRole('radio', { name: '비만율' })
   await btn.click()
-  await expect(btn).toHaveAttribute('aria-pressed', 'true')
+  await expect(btn).toBeChecked()
 })
 
 test('지역 유형: 4개 군집 표', async ({ page }) => {
   await page.goto('/#/clusters')
   for (const name of ['고소득 도시형', '젊은 도시형', '고령 농촌형', '건강 취약형']) {
     await expect(page.getByRole('cell', { name: new RegExp(name) })).toBeVisible()
+    await expect(page.getByRole('heading', { name, level: 2 })).toBeVisible()
   }
 })
 
