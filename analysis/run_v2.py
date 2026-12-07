@@ -4,6 +4,7 @@ import json
 import numpy as np
 import pandas as pd
 from data_quality import ROOT, audit
+from model_v2 import evaluate
 from statistics_v2 import analyze, prepare, regions
 from threadpoolctl import threadpool_limits
 
@@ -24,6 +25,7 @@ def build():
         "quality": quality,
         "statistics": statistics,
         "regions": regions(frame, fits),
+        "evaluation": evaluate(frame),
     }
 
 
