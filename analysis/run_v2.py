@@ -6,6 +6,7 @@ import pandas as pd
 from cluster_v2 import cluster
 from data_quality import ROOT, audit
 from model_v2 import evaluate
+from spatial_v2 import spatial
 from statistics_v2 import analyze, prepare, regions
 from threadpoolctl import threadpool_limits
 
@@ -28,6 +29,7 @@ def build():
         "regions": regions(frame, fits),
         "evaluation": evaluate(frame),
         "clusters": cluster(frame),
+        "spatial": spatial(frame, fits),
     }
 
 
