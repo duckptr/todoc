@@ -147,3 +147,133 @@
 ## README 향후 개선 방향 (2026-12-07)
 
 - 기말 제출 이후 추진할 자연어 데이터 분석 AI 에이전트를 README에 추가했습니다. 기존 분석 결과 조회, 수치와 출처 제시, Local LLM 우선 검토를 명시했습니다. 문서 diff를 확인했습니다.
+- GitHub main에 README 한 줄을 커밋 `2ff67fc`로 반영했습니다. GitHub 연동의 쓰기 권한 오류(403) 후 별도 복제본에서 일반 Git 푸시를 사용했고, GitHub에서 조회한 README의 블롭 해시가 커밋과 일치했습니다.
+
+---
+
+## UI/UX 전면 재설계 — Emerald 디자인 시스템 (2026-12-07)
+
+소유자 피드백: "기존 디자인과 시각적 차이가 크지 않다" → 기능·데이터는 유지하고 화면 디자인을 새로 만들었습니다. 데이터, 분석 알고리즘, 분석 결과, README.md, LICENSE, DATA_LICENSE.md는 변경하지 않았습니다 (`git diff`로 확인).
+
+### 핵심 변경
+| 영역 | 이전 | 이후 |
+|---|---|---|
+| 브랜드·색상 | 화이트 + 블루 포인트 | 화이트 + 에메랄드(`brand-50~950`), 초록빛 중립 회색, 상단 에메랄드 빛 번짐 배경 |
+| 레이아웃 | 상단 가로 메뉴 + 1열 콘텐츠 | **좌측 사이드바**(아이콘 메뉴, 데이터셋 카드) + 상단 바(브레드크럼, 기준 칩) + Bento Grid 콘텐츠. 모바일은 상단 알약형 탭 |
+| 첫 화면 | 제목 문단 + KPI 4개 | **짙은 에메랄드 히어로 카드**(헤드라인 + 15/18 비율 링) + 아이콘 KPI 2×2 |
+| 지도 | 흰 카드 안 지도 | 점 격자 캔버스 위에 떠 있는 지도(2.5D 그림자), 유리 질감 떠 있는 범례·안내, 넓은 지도(8/12) + 상세 패널(4/12) |
+| 상세 패널 | 텍스트 위주 | 에메랄드 그라데이션 헤더, 아이콘 판정 카드, 아이콘 지표 타일, 왼쪽 강조선 프로그램 카드 |
+| 전국 비교 | KPI 위 + 산점도 | 산점도를 주인공으로 위에 크게, 아래에 상관계수 타일 2×2(−1~+1 막대 추가) + 회귀 모형 히어로 카드 |
+| 지역 유형 | 카드 4개 + 표 + 실루엣 | 유형 색 상단 띠·번호 타일 카드, **강원 18개 시군 유형 구성 막대**(기존 결과의 시군 수를 시각화), 실루엣 카드, 표 |
+| 데이터 출처 | 표 + 2열 목록 | 재현 경로 히어로(원자료 → 스크립트 → 산출물), 출처 카드 4장, 번호 단계형 분석 방법, 경고 아이콘 한계 목록 |
+| 공통 | — | 아이콘(lucide-react), 20px 라운드 카드, 3단 그림자 레이어, 순차 등장 애니메이션. 기존 hover·툴팁·지도 강조·전환은 모두 유지 |
+
+- 강원 강조색을 보라(#6a4ce2) → 에메랄드(#059669)로 변경(`scales.ts`). 회색 맥락 점과 색각이상 대비 검증 통과(ΔE 13.5). 발산형(파랑↔빨강)·군집 색은 그대로.
+- 사이드바의 시군구 수는 `meta.n_regions`, `gangwon.length`에서 읽음(하드코딩 없음).
+
+### 의존성 추가
+- `lucide-react` 1.88 (아이콘, ISC 라이선스, 사용한 아이콘만 번들). `npm audit` 0건. 번들 vendor 383 → 395 kB.
+
+### 변경 파일
+- `web/src/index.css`(디자인 토큰 전면 교체), `App.tsx`(사이드바·상단 바), `components/Logo.tsx`, `components/ui/{Card,PageHeader,StatCard,Segmented}.tsx`, `components/viz/ProgressRing.tsx`(신규), `components/GangwonMap.tsx`, `components/RegionPanel.tsx`, `pages/*.tsx` 4개, `scales.ts`(강원 강조색), `package.json`/`package-lock.json`
+- 스크린샷: `docs/screenshots/current/`(9장 재생성), `docs/screenshots/interim/`(직전 리뉴얼 1차 결과 보관), `docs/screenshots/compare/`(리뉴얼 전·후 나란히 비교 4장)
+
+### 테스트 결과
+| 테스트 | 결과 |
+|---|---|
+| `npm run lint` / `tsc -b` | 통과 |
+| `npm test` (Vitest) | 8 passed |
+| `npm run build` | 통과, 청크 경고 없음 |
+| Playwright 데스크톱 + 모바일 | 18 passed, 4 skipped (테스트 코드 수정 없이 기존 기능 테스트 그대로 통과) |
+| `npm audit` | 0 vulnerabilities |
+| `pytest` / `ruff` | 13 passed / 통과 (분석 결과 불변) |
+
+---
+
+## 정보 구조 개선과 MapLibre GL 지도 전환 (2026-12-08)
+
+소유자 요청: 디자인 시스템은 유지하고 정보 배치·공간 활용·지도 시각화를 개선. 데이터, 분석 알고리즘, 분석 결과, LICENSE, DATA_LICENSE.md는 변경하지 않았습니다(`git diff`로 확인). README.md는 기술 스택 표·아키텍처 노드·페이지별 기능 표·참고 링크만 갱신했습니다.
+
+### 레이아웃·정보 구조
+- 강원 지도: 대형 히어로 → **낮은 배너(헤드라인 + 15/18 링)** + **가로 KPI 카드 4개**. 내용은 `지역 지도 / 건강부담 순위 / 전국 평균 비교 / 보건 프로그램` **탭**으로 분리(Radix Tabs). 지도는 콘텐츠 전체 너비, 데스크톱에서 첫 화면 높이에 맞춤.
+- 보건 프로그램 탭: 기존 산출물(`regions.json`의 programs)을 지표별로 묶어 해당 시군을 나열. 새 계산 없음.
+- 고정 우측 상세 패널 제거 → **선택 시 우측 Drawer**(모바일은 **Bottom Sheet**). `fixed` + body 포털이라 지도·하단 배치를 밀지 않고, 패널 안에서 따로 스크롤. 내부는 `건강지표 / 보건 프로그램` 탭. Esc·닫기 버튼으로 닫힘. Drawer가 열리면 지도는 가려진 영역을 고려해 선택 지역으로 이동하고, 다른 탭 내용은 오른쪽 여백을 둬 가려지지 않게 함.
+- **사이드바 접기·펼치기**(아이콘만 76px, localStorage 기억). 다른 페이지 머리말 여백 축소.
+
+### 지도 (MapLibre GL JS 6, WebGL)
+- 배경 지도 타일·외부 지도 API·API 키 없음. 저장소 GeoJSON(`gangwon.geo.json`)만 소스로 사용.
+- 색은 기존 척도(`scales.ts`의 `residColor`/`valueColor`) 그대로 MapLibre `match` 식으로 전달 → 범례 의미 동일.
+- 확대·축소·이동·회전·기울기(마우스·터치·키보드), **2D/3D 전환**, Fill Extrusion 입체 + 측면 조명 + 그림자, 선택 시 **Fly-to**, 북쪽 정렬, **초기 위치 복원**, **전체 화면**, hover 강조·플로팅 툴팁, 플로팅 지표 메뉴·범례·컨트롤.
+- **3D 두께는 모든 시군에 같은 장식 값**(9km, hover·선택 시 강조용으로만 조금 높임)이며 화면에 "장식 효과이며 값이나 지형 고도와 무관" 문구를 표시. 고도·지형 데이터는 생성하지 않음.
+- 지역명은 글꼴 서버 없이 HTML 라벨(Pretendard)로 표시하고 **키보드 Tab·Enter로 선택** 가능.
+- **WebGL 미지원 또는 지도 오류 시 기존 D3 SVG 지도(`GangwonMap.tsx`)로 자동 대체.** `?map=svg`로 대체 화면 확인 가능.
+- `prefers-reduced-motion`이면 카메라 이동을 즉시 전환.
+- 번들: MapLibre는 별도 청크(1.09MB, gzip 304kB)로 지도 화면에서만 지연 로딩, 첫 화면 사전 로딩 대상 아님. 워커는 `setWorkerUrl`로 자체 호스팅(외부 CDN 없음). `chunkSizeWarningLimit` 1200으로 조정.
+- 측정(로컬 headless Edge, 소프트웨어 렌더링 참고값): 지도 준비 데스크톱 약 0.6초(첫 로드 2.2초), 모바일 Pixel 7 + CPU 4배 감속 약 2초. 3D 전환 중 프레임 저하 없음.
+
+### 의존성 추가
+- `maplibre-gl` 6.21 (BSD-3-Clause), `@radix-ui/react-tabs` 1.2 (MIT). `npm audit` 0건.
+
+### 변경 파일
+- 신규: `web/src/components/map/{RegionMap,MapStage,colors}.tsx|ts`
+- 수정: `App.tsx`(사이드바 접기), `pages/MapPage.tsx`(탭·배너·KPI), `components/RegionPanel.tsx`(Drawer/Bottom Sheet), `ui/StatCard.tsx`(가로형), `ui/PageHeader.tsx`, `viz/ProgressRing.tsx`, `index.css`, `vite.config.ts`, `playwright.config.ts`(CI용 `--enable-unsafe-swiftshader`), `package.json`/lock
+- 테스트: `e2e/smoke.spec.ts`(WebGL 지도 선택, Drawer 탭, 페이지 탭, 2D/3D, SVG 대체, 사이드바 접기, Bottom Sheet), `e2e/screenshots.spec.ts`
+- 스크린샷: `docs/screenshots/current/` 15장(3D·Drawer·탭·Bottom Sheet·접힌 사이드바 포함), `docs/screenshots/compare/` 5장
+
+### 테스트 결과
+| 테스트 | 결과 |
+|---|---|
+| `npm run lint` / `tsc -b` | 통과 |
+| `npm test` (Vitest) | 8 passed |
+| `npm run build` | 통과, 경고 없음 |
+| Playwright 데스크톱 + 모바일 | 22 passed, 6 skipped (기기 전용 테스트) |
+| 스크린샷 | 13 passed (이미지 15장) |
+| `npm audit` | 0 vulnerabilities |
+| `pytest` / `ruff` | 13 passed / 통과 (분석 결과 불변) |
+
+### 남은 사항
+- 전체 화면 모드에서는 상세 Drawer가 전체 화면 영역 밖이라 보이지 않음(전체 화면을 끄면 표시).
+- 3D에서 라벨은 지면 기준 위치에 표시되어 입체 윗면과 약간 어긋날 수 있음.
+
+---
+
+## 3D 기본 지도와 스크린샷 전면 재생성 (2026-12-08)
+
+소유자 요청: 강원 지도 기본 표시를 3D로, 입체감·조명·카메라·지역명 겹침 개선. 이어서 `docs/screenshots/`는 소유자가 직접 삭제(의도적, 복원 금지)했으므로 최종 UI 기준으로 `current/`만 새로 생성. 데이터·분석 결과는 변경 없음.
+
+### 3D 지도
+- 첫 접속 시 **3D(Fill Extrusion)**로 시작. 생성 시점부터 기울어진 카메라라 평면→입체 전환 애니메이션 없음. 2D 전환 유지.
+- 장식 두께 9km → **14km**(선택 24km, hover 19km), 기울기 52° → **58°**, 방위 −12° → **−16°**. 조명은 북서쪽 위에서 비추도록 조정(윗면 밝게, 남·동쪽 측면 어둡게). 두께는 여전히 모든 시군 동일한 장식 값이며 화면 안내문 유지.
+- **화면 맞춤 개선**: 기울어진 3D에서는 경계 상자 맞춤이 부정확해 지도가 작거나 한쪽으로 치우쳤음 → 경계선 표본점의 실제 투영 범위로 중심·확대를 보정(`fitAll`). 플로팅 지표 메뉴·범례·버튼 자리만큼 여백 확보.
+- **지역명**: 3D에서는 입체 윗면 높이만큼 위로 올려 표시. 겹치면 우선순위(선택 > hover > 면적) 낮은 라벨을 숨김(키보드 포커스 시 다시 보임). MapLibre가 마커 opacity를 inline으로 관리하므로 숨김은 자식 요소에 적용.
+- hover 시 라벨이 움직여 커서를 벗어나며 툴팁이 깜빡이던 문제 수정(hover는 라벨 높이 고정).
+- **선택 시 카메라 이동**: 기울어진 지도에서도 Drawer/Bottom Sheet에 가리지 않는 영역 가운데로 오도록 MapLibre `padding` 옵션 사용. 모바일은 Bottom Sheet가 덮는 높이를 계산해 반영하고, 지도 영역을 헤더 바로 아래로 스크롤.
+- WebGL 미지원·`?map=svg`에서 SVG 대체 지도 유지(E2E로 확인).
+
+### 스크린샷 (`docs/screenshots/current/`, 1440×900·390×844, 2배 해상도 PNG)
+| 파일 | 화면 |
+|---|---|
+| 01-map-3d | 기본 3D 지도 |
+| 02-map-3d-region-drawer | 3D 지역 선택 + 상세 Drawer |
+| 03-map-3d-drawer-programs | Drawer 보건 프로그램 탭 |
+| 04-map-drawer-indicator-tooltip | 건강지표 막대 툴팁 |
+| 05-map-3d-hover | 지도 hover 툴팁 |
+| 06-map-2d | 2D 전환 + 선택 |
+| 07-tab-rank / 08-tab-average / 09-tab-programs | 건강부담 순위 / 전국 평균 비교 / 보건 프로그램 탭 |
+| 10-compare / 11-compare-tooltip | 전국 비교 페이지 / 산점도 툴팁 |
+| 12-clusters / 13-sources | 지역 유형(군집분석) / 데이터 출처 |
+| 14-mobile-map-3d / 15-mobile-bottom-sheet / 16-mobile-compare | 모바일 지도 / Bottom Sheet / 전국 비교 |
+
+- 이전 `before/`, `interim/`, `compare/` 및 옛 `current/` 이미지는 소유자 삭제를 그대로 커밋에 반영(복원하지 않음). 전후 비교 이미지 생성 중단.
+- `e2e/screenshots.spec.ts`를 새 목록에 맞게 재작성(촬영 전 포커스 해제). README에 화면 섹션과 이미지 링크 추가.
+
+### 테스트 결과
+| 테스트 | 결과 |
+|---|---|
+| `npm run lint` / `tsc -b` | 통과 |
+| `npm test` | 8 passed |
+| `npm run build` | 통과 |
+| Playwright 데스크톱 + 모바일 | 22 passed, 6 skipped |
+| 스크린샷 | 5 tests passed, 이미지 16장 |
+| `pytest` / `ruff` | 13 passed / 통과 (데이터·분석 산출물 diff 없음) |
+| `npm audit` | 0 vulnerabilities |
