@@ -76,6 +76,8 @@ export default function GangwonMap({ mode, selected, onSelect }: Props) {
         aria-label="강원특별자치도 18개 시군 지도. 지역을 선택하면 상세 정보가 표시됩니다"
         className={'block h-auto w-full overflow-visible ' + (hover ? 'map-dim' : '')}
       >
+        {/* 2.5D: 지도 전체가 바탕 위에 떠 있도록 부드러운 그림자 */}
+        <g style={{ filter: 'drop-shadow(0 14px 18px rgb(11 31 26 / 0.12)) drop-shadow(0 2px 3px rgb(11 31 26 / 0.08))' }}>
         {features.map((f) => {
           const name = f.properties.name
           const isSel = selected === name
@@ -109,6 +111,7 @@ export default function GangwonMap({ mode, selected, onSelect }: Props) {
             />
           )
         })}
+        </g>
 
         {/* 올린 지역: 같은 모양을 위에 다시 그려 그림자와 함께 살짝 띄운다 */}
         {hoveredFeature && (
@@ -116,7 +119,7 @@ export default function GangwonMap({ mode, selected, onSelect }: Props) {
             key={'lift-' + hoveredFeature.properties.code}
             d={path(hoveredFeature) ?? undefined}
             style={{ fill: fillOf(hoveredFeature.properties.name) }}
-            stroke="#0f1d2b"
+            stroke="#0b1f1a"
             strokeOpacity={0.55}
             strokeWidth={1.6}
             strokeLinejoin="round"
@@ -133,7 +136,7 @@ export default function GangwonMap({ mode, selected, onSelect }: Props) {
             d={path(selectedFeature) ?? undefined}
             pathLength={1}
             fill="none"
-            stroke="#0f1d2b"
+            stroke="#0b1f1a"
             strokeWidth={2.6}
             strokeLinejoin="round"
             className="region-outline"
@@ -165,7 +168,7 @@ export default function GangwonMap({ mode, selected, onSelect }: Props) {
       {hover && hv != null && (
         <div
           key={hover.name}
-          className="pointer-events-none absolute z-10 animate-pop-in rounded-lg border border-line bg-surface px-3 py-2 shadow-[var(--shadow-pop)]"
+          className="pointer-events-none absolute z-10 animate-pop-in rounded-xl border border-line bg-surface/95 px-3.5 py-2.5 backdrop-blur shadow-[var(--shadow-pop)]"
           style={{ left: hover.x + 14, top: hover.y + 14 }}
           aria-hidden
         >

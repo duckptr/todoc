@@ -6,7 +6,7 @@ import { meta } from './data'
 export const BETTER = '#1b64be'
 export const NEUTRAL = '#ececec'
 export const WORSE = '#c8363a'
-export const GANGWON = '#6a4ce2'
+export const GANGWON = '#059669'
 export const CONTEXT = '#a3adb8'
 
 /** 표준화 잔차 범위 (색이 포화되는 지점) */

@@ -7,6 +7,7 @@ import PageHeader from '../components/ui/PageHeader'
 import Segmented from '../components/ui/Segmented'
 import InfoTip from '../components/ui/InfoTip'
 import useDocumentTitle from '../lib/useDocumentTitle'
+import { ChartScatter, Sigma, Calculator } from 'lucide-react'
 
 const W = 1120
 const H = 520
@@ -70,35 +71,16 @@ export default function ComparePage() {
   return (
     <>
       <PageHeader
+        icon={ChartScatter}
         eyebrow="전국 비교 · 소득과 건강지표"
         title={<>소득과 건강지표, 전국 {meta.n_regions}개 시군구</>}
-        description="점 하나가 시군구 하나입니다. 보라색 점이 강원 18개 시군이고, 선은 전국 데이터로 맞춘 회귀선입니다. 강원 점들이 선보다 위에 있으면 같은 소득대의 다른 지역보다 건강지표가 나쁘다는 뜻입니다."
+        description="점 하나가 시군구 하나입니다. 초록색 점이 강원 18개 시군이고, 선은 전국 데이터로 맞춘 회귀선입니다. 강원 점들이 선보다 위에 있으면 같은 소득대의 다른 지역보다 건강지표가 나쁘다는 뜻입니다."
       />
 
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4 lg:gap-4">
-        {INDICATORS.map((k) => {
-          const r = correlation.pearson[correlation.vars.indexOf(k)][iIdx]
-          return (
-            <div className="card lift rounded-[var(--radius-card)] border border-line px-5 py-4" key={k}>
-              <p className="text-[13px] font-medium text-muted">{LABEL[k]} × 소득</p>
-              <div className="mt-2 flex items-end gap-5">
-                <div>
-                  <p className="num text-[24px] font-bold leading-none text-ink">{fmt2(r)}</p>
-                  <p className="mt-1 text-[11.5px] text-muted">상관계수 r</p>
-                </div>
-                <div>
-                  <p className="num text-[24px] font-bold leading-none text-ink-2">{fmt2(regression[k].r2)}</p>
-                  <p className="mt-1 text-[11.5px] text-muted">설명력 R²</p>
-                </div>
-              </div>
-            </div>
-          )
-        })}
-      </div>
-
-      <Card className="mt-4 lg:mt-5" aria-labelledby="scatter-title">
+      <Card className="overflow-hidden" aria-labelledby="scatter-title">
         <CardHeader
           id="scatter-title"
+          icon={ChartScatter}
           title={`1인당 평균 총급여와 ${LABEL[y]}`}
           description={
             <>
@@ -120,7 +102,7 @@ export default function ComparePage() {
             </ul>
           }
         />
-        <div className="px-4 pt-4 sm:px-6">
+        <div className="border-b border-line px-4 py-3 sm:px-6">
           <Segmented
             label="세로축 지표"
             value={y}
@@ -129,24 +111,24 @@ export default function ComparePage() {
           />
         </div>
 
-        <div className="overflow-x-auto px-1 pt-2 sm:px-4">
+        <div className="overflow-x-auto bg-gradient-to-b from-white to-[#fafcfb] px-1 pt-3 sm:px-4">
         <div className="relative min-w-[680px]">
           <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`1인당 총급여와 ${LABEL[y]} 산점도`} className="block h-auto w-full">
             <g>
               {ySc.ticks(6).map((t) => (
                 <g key={t}>
-                  <line x1={M.l} x2={W - M.r} y1={ySc(t)} y2={ySc(t)} stroke="#e7e7e7" />
+                  <line x1={M.l} x2={W - M.r} y1={ySc(t)} y2={ySc(t)} stroke="#e6ecea" />
                   <text x={M.l - 10} y={ySc(t)} textAnchor="end" dy="0.35em" className="num fill-muted text-[12px]">
                     {t}
                   </text>
                 </g>
               ))}
-              <line x1={M.l} x2={W - M.r} y1={H - M.b} y2={H - M.b} stroke="#c2c2c2" />
+              <line x1={M.l} x2={W - M.r} y1={H - M.b} y2={H - M.b} stroke="#c9d4d1" />
               {[3000, 4000, 5000, 6000, 8000]
                 .filter((t) => t >= x0 && t <= x1)
                 .map((t) => (
                   <g key={t}>
-                    <line x1={x(t)} x2={x(t)} y1={H - M.b} y2={H - M.b + 5} stroke="#c2c2c2" />
+                    <line x1={x(t)} x2={x(t)} y1={H - M.b} y2={H - M.b + 5} stroke="#c9d4d1" />
                     <text x={x(t)} y={H - M.b + 20} textAnchor="middle" className="num fill-muted text-[12px]">
                       {t.toLocaleString()}
                     </text>
@@ -172,7 +154,7 @@ export default function ComparePage() {
               y1={ySc(lineAt(x0))}
               x2={x(x1)}
               y2={ySc(lineAt(x1))}
-              stroke="#0f1d2b"
+              stroke="#0b1f1a"
               strokeWidth={2}
               className="animate-fade-in"
             />
@@ -185,18 +167,18 @@ export default function ComparePage() {
                   x2={x(hovered.income)}
                   y1={ySc(hovered[y])}
                   y2={H - M.b}
-                  stroke="#5f6d7b"
+                  stroke="#5d6e69"
                   strokeDasharray="3 3"
                 />
-                <line x1={M.l} x2={x(hovered.income)} y1={ySc(hovered[y])} y2={ySc(hovered[y])} stroke="#5f6d7b" strokeDasharray="3 3" />
+                <line x1={M.l} x2={x(hovered.income)} y1={ySc(hovered[y])} y2={ySc(hovered[y])} stroke="#5d6e69" strokeDasharray="3 3" />
                 <g transform={`translate(${x(hovered.income)} ${H - M.b + 2})`}>
-                  <rect x={-34} y={0} width={68} height={20} rx={5} fill="#0f1d2b" />
+                  <rect x={-34} y={0} width={68} height={20} rx={5} fill="#0b1f1a" />
                   <text y={14} textAnchor="middle" className="num fill-white text-[11.5px] font-semibold">
                     {Math.round(hovered.income).toLocaleString('ko-KR')}
                   </text>
                 </g>
                 <g transform={`translate(${M.l - 4} ${ySc(hovered[y])})`}>
-                  <rect x={-50} y={-10} width={50} height={20} rx={5} fill="#0f1d2b" />
+                  <rect x={-50} y={-10} width={50} height={20} rx={5} fill="#0b1f1a" />
                   <text x={-25} y={4} textAnchor="middle" className="num fill-white text-[11.5px] font-semibold">
                     {y === 'burden' ? fmt2(hovered[y]) : fmt1(hovered[y])}
                   </text>
@@ -217,7 +199,7 @@ export default function ComparePage() {
                   <circle
                     data-point
                     r={4}
-                    fill={hover === key(r) ? '#5f6d7b' : CONTEXT}
+                    fill={hover === key(r) ? '#5d6e69' : CONTEXT}
                     fillOpacity={hover === key(r) ? 1 : 0.6}
                     className="pt-dot"
                     data-active={hover === key(r)}
@@ -262,7 +244,7 @@ export default function ComparePage() {
 
           {hovered && (
             <div
-              className="pointer-events-none absolute z-10 -translate-x-1/2 -translate-y-[calc(100%+16px)] rounded-lg border border-line bg-surface px-3 py-2 shadow-[var(--shadow-pop)] transition-[left,top] duration-150 ease-[var(--ease-soft)]"
+              className="pointer-events-none absolute z-10 -translate-x-1/2 -translate-y-[calc(100%+16px)] rounded-xl border border-line bg-surface/95 px-3.5 py-2.5 shadow-[var(--shadow-pop)] backdrop-blur transition-[left,top] duration-150 ease-[var(--ease-soft)]"
               style={{ left: `${(x(hovered.income) / W) * 100}%`, top: `${(ySc(hovered[y]) / H) * 100}%` }}
               aria-hidden
             >
@@ -278,29 +260,82 @@ export default function ComparePage() {
         </div>
         </div>
 
-        <p className="border-t border-line px-5 py-3 text-[12.5px] text-muted sm:px-6" aria-live="polite">
+        <p className="border-t border-line bg-subtle/50 px-5 py-3 text-[12.5px] text-muted sm:px-6" aria-live="polite">
           {hovered
             ? `${hovered.sido} ${hovered.sigungu}: 총급여 ${fmtMoney(hovered.income)}, ${LABEL[y]} ${fmt1(hovered[y])}${unit}`
             : '점에 마우스를 올리면 지역 이름과 값이 보입니다. 강원 시군은 Tab 키로도 확인할 수 있습니다. 좁은 화면에서는 그래프를 가로로 밀어 볼 수 있습니다.'}
         </p>
       </Card>
 
-      {meta.has_aged_ratio && (
-        <Card className="mt-4 px-5 py-4 sm:px-6 lg:mt-5" as="div">
-          <p className="flex items-start gap-2 text-[13.5px] leading-relaxed text-ink-2">
-            <span className="mt-0.5">
+      <section aria-label="소득과 지표의 관계 요약" className="stagger mt-4 grid gap-4 xl:grid-cols-12">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:col-span-8">
+          {INDICATORS.map((k) => {
+            const r = correlation.pearson[correlation.vars.indexOf(k)][iIdx]
+            return (
+              <div className="card lift group rounded-[var(--radius-card)] border border-line p-5" key={k}>
+                <div className="flex items-center justify-between gap-3">
+                  <p className="text-[13px] font-semibold text-ink-2">{LABEL[k]} × 소득</p>
+                  <span className="icon-tile size-8 bg-brand-50 text-brand-700 ring-1 ring-brand-100 transition-transform duration-300 group-hover:scale-105">
+                    <Sigma size={15} aria-hidden />
+                  </span>
+                </div>
+                <div className="mt-3 flex items-end gap-6">
+                  <div>
+                    <p className="num text-[30px] font-extrabold leading-none tracking-[-0.02em] text-ink">{fmt2(r)}</p>
+                    <p className="mt-1.5 text-[11.5px] text-muted">상관계수 r</p>
+                  </div>
+                  <div>
+                    <p className="num text-[22px] font-bold leading-none text-ink-2">{fmt2(regression[k].r2)}</p>
+                    <p className="mt-1.5 text-[11.5px] text-muted">설명력 R²</p>
+                  </div>
+                </div>
+                {/* r을 −1~+1 축 위에 표시 */}
+                <div className="mt-4" aria-hidden>
+                  <div className="relative h-2 rounded-full bg-subtle ring-1 ring-line/60">
+                    <span className="absolute inset-y-[-3px] left-1/2 w-px bg-line-strong" />
+                    <span
+                      className="absolute inset-y-0 animate-grow-x rounded-full bg-gradient-to-r from-brand-400 to-brand-700"
+                      style={{
+                        left: r >= 0 ? '50%' : `${50 + r * 50}%`,
+                        width: `${Math.abs(r) * 50}%`,
+                        transformOrigin: r >= 0 ? 'left center' : 'right center',
+                      }}
+                    />
+                  </div>
+                  <div className="num mt-1 flex justify-between text-[10.5px] text-muted">
+                    <span>−1</span>
+                    <span>0</span>
+                    <span>+1</span>
+                  </div>
+                </div>
+              </div>
+            )
+          })}
+        </div>
+
+        {meta.has_aged_ratio && (
+          <div className="hero flex flex-col rounded-[var(--radius-card)] p-6 xl:col-span-4">
+            <span className="icon-tile size-10 bg-white/12 text-brand-100 ring-1 ring-white/15">
+              <Calculator size={19} aria-hidden />
+            </span>
+            <h2 className="mt-4 flex items-center gap-2 text-[17px] font-bold">
+              회귀 모형
               <InfoTip label="고령인구비율">
                 회귀식: 건강지표 = 상수 + b₁·log(1인당 총급여) + b₂·고령인구비율. 전국 {meta.n_regions}개 시군구, 최소제곱법(OLS).
               </InfoTip>
-            </span>
-            <span>
+            </h2>
+            <p className="num mt-2 rounded-lg bg-white/10 px-3 py-2 text-[12.5px] text-brand-50 ring-1 ring-white/10">
+              건강지표 = 상수 + b₁·log(총급여) + b₂·고령인구비율
+            </p>
+            <p className="mt-4 text-[13.5px] leading-relaxed text-brand-50/85">
               고령인구비율은 소득을 함께 넣으면 4개 지표 모두에서 유의하지 않았습니다(p &gt; 0.1). 건강지표가 이미
               연령표준화율이라 나이 구성 차이가 보정돼 있기 때문으로 보입니다. 지역 간 차이는 나이보다 소득과 더 관련이
               있습니다.
-            </span>
-          </p>
-        </Card>
-      )}
+            </p>
+            <p className="mt-auto pt-4 text-[11.5px] text-brand-100/70">전국 {meta.n_regions}개 시군구 · 최소제곱법(OLS)</p>
+          </div>
+        )}
+      </section>
     </>
   )
 }

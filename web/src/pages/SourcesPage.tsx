@@ -2,6 +2,7 @@ import { meta } from '../data'
 import { Card, CardHeader } from '../components/ui/Card'
 import PageHeader from '../components/ui/PageHeader'
 import useDocumentTitle from '../lib/useDocumentTitle'
+import { ArrowRight, Building2, CalendarDays, Database, ExternalLink, FileCode2, FlaskConical, ShieldCheck, TriangleAlert, Workflow } from 'lucide-react'
 
 const SOURCES = [
   {
@@ -56,65 +57,97 @@ export default function SourcesPage() {
   return (
     <>
       <PageHeader
+        icon={Database}
         eyebrow="데이터 출처 · 방법 · 한계"
         title="데이터 출처와 한계"
         description="모든 수치는 아래 공공데이터를 저장소의 분석 스크립트로 처리한 결과이며, 같은 원자료로 다시 실행하면 동일하게 재현됩니다."
       />
 
-      <Card aria-labelledby="src-title">
-        <CardHeader id="src-title" title="원자료" />
-        <div className="overflow-x-auto">
-          <table className="w-full min-w-[760px] text-[13.5px]">
-            <thead>
-              <tr className="border-b border-line bg-subtle/60 text-left text-[12px] text-muted">
-                <th className="px-5 py-2.5 font-medium sm:px-6">데이터</th>
-                <th className="px-3 py-2.5 font-medium">기관</th>
-                <th className="px-3 py-2.5 font-medium">시점</th>
-                <th className="px-5 py-2.5 font-medium sm:px-6">규모·산출</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-line align-top">
-              {SOURCES.filter((s) => meta.has_aged_ratio || !s.name.includes('연앙인구')).map((s) => (
-                <tr key={s.name} className="transition-colors duration-150 hover:bg-subtle/70">
-                  <td className="max-w-[340px] px-5 py-3.5 sm:px-6">
-                    <a
-                      href={s.url}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="font-medium text-ink underline decoration-line-strong underline-offset-[3px] hover:decoration-accent"
-                    >
-                      {s.name}
-                    </a>
-                  </td>
-                  <td className="px-3 py-3.5 text-ink-2">{s.org}</td>
-                  <td className="whitespace-nowrap px-3 py-3.5 text-ink-2">{s.year}</td>
-                  <td className="max-w-[360px] px-5 py-3.5 leading-relaxed text-muted sm:px-6">{s.scale}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </Card>
-
-      <div className="mt-4 grid gap-4 lg:mt-5 lg:grid-cols-2 lg:gap-5">
-        <Card aria-labelledby="method-title">
-          <CardHeader id="method-title" title="분석 방법" />
-          <dl className="divide-y divide-line px-5 sm:px-6">
-            {METHODS.map(([t, d]) => (
-              <div key={t} className="-mx-2 grid gap-1 rounded-md px-2 py-3 transition-colors duration-150 hover:bg-subtle/70 sm:grid-cols-[7.5em_1fr] sm:gap-4">
-                <dt className="text-[13.5px] font-semibold text-ink">{t}</dt>
-                <dd className="text-[13.5px] leading-relaxed text-ink-2">{d}</dd>
-              </div>
+      {/* 재현 경로 */}
+      <section aria-label="재현 경로" className="hero rounded-[var(--radius-card)] p-6 sm:p-7">
+        <div className="flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between">
+          <div className="max-w-md">
+            <p className="inline-flex items-center gap-1.5 text-[12px] font-semibold tracking-[0.06em] text-brand-200 uppercase">
+              <ShieldCheck size={14} aria-hidden /> 재현 가능한 분석
+            </p>
+            <h2 className="mt-2 text-[20px] font-bold leading-snug">화면의 모든 수치는 원자료에서 다시 만들 수 있습니다</h2>
+          </div>
+          <ol className="flex flex-wrap items-center gap-2 text-[13px] font-semibold">
+            {[
+              { icon: Database, t: '원자료', d: 'data/raw (읽기 전용)' },
+              { icon: FileCode2, t: '분석 스크립트', d: 'analysis/*.py' },
+              { icon: FlaskConical, t: '산출물', d: 'JSON → 이 화면' },
+            ].map(({ icon: Icon, t, d }, i) => (
+              <li key={t} className="flex items-center gap-2">
+                {i > 0 && <ArrowRight size={16} className="text-brand-300" aria-hidden />}
+                <span className="flex items-center gap-2.5 rounded-xl bg-white/10 px-3.5 py-2.5 ring-1 ring-white/15 backdrop-blur">
+                  <Icon size={17} className="text-brand-200" aria-hidden />
+                  <span>
+                    <span className="block leading-tight">{t}</span>
+                    <span className="num block text-[11px] font-medium text-brand-100/75">{d}</span>
+                  </span>
+                </span>
+              </li>
             ))}
-          </dl>
+          </ol>
+        </div>
+      </section>
+
+      <h2 id="src-title" className="mt-8 flex items-center gap-2 text-[16px] font-bold text-ink">
+        <Database size={17} className="text-brand-700" aria-hidden /> 원자료
+      </h2>
+      <ul aria-labelledby="src-title" className="stagger mt-3 grid gap-4 md:grid-cols-2">
+        {SOURCES.filter((s) => meta.has_aged_ratio || !s.name.includes('연앙인구')).map((s) => (
+          <li key={s.name} className="card lift group flex flex-col rounded-[var(--radius-card)] border border-line p-5">
+            <div className="flex flex-wrap items-center gap-2 text-[11.5px] font-semibold">
+              <span className="inline-flex items-center gap-1 rounded-full bg-brand-50 px-2.5 py-1 text-brand-800 ring-1 ring-brand-100">
+                <Building2 size={12} aria-hidden />
+                {s.org}
+              </span>
+              <span className="inline-flex items-center gap-1 rounded-full bg-subtle px-2.5 py-1 text-ink-2">
+                <CalendarDays size={12} aria-hidden />
+                {s.year}
+              </span>
+            </div>
+            <a
+              href={s.url}
+              target="_blank"
+              rel="noreferrer"
+              className="mt-3 inline-flex items-start gap-1.5 text-[14.5px] font-bold leading-snug text-ink decoration-brand-300 underline-offset-[3px] hover:text-brand-800 hover:underline"
+            >
+              {s.name}
+              <ExternalLink size={14} className="mt-[3px] shrink-0 text-muted transition-colors group-hover:text-brand-700" aria-hidden />
+            </a>
+            <p className="mt-2 text-[13px] leading-relaxed text-muted">{s.scale}</p>
+          </li>
+        ))}
+      </ul>
+
+      <div className="mt-4 grid gap-4 lg:grid-cols-12">
+        <Card className="lg:col-span-7" aria-labelledby="method-title">
+          <CardHeader id="method-title" icon={Workflow} title="분석 방법" />
+          <ol className="px-5 py-4 sm:px-6">
+            {METHODS.map(([t, d], i) => (
+              <li key={t} className="group relative flex gap-4 pb-4 last:pb-0">
+                {i < METHODS.length - 1 && <span aria-hidden className="absolute left-[15px] top-8 bottom-0 w-px bg-line" />}
+                <span className="num relative z-10 flex size-8 shrink-0 items-center justify-center rounded-full bg-white text-[12.5px] font-bold text-brand-700 ring-1 ring-brand-200 transition-colors duration-200 group-hover:bg-brand-600 group-hover:text-white">
+                  {i + 1}
+                </span>
+                <div className="pt-1">
+                  <p className="text-[14px] font-bold text-ink">{t}</p>
+                  <p className="mt-0.5 text-[13.5px] leading-relaxed text-ink-2">{d}</p>
+                </div>
+              </li>
+            ))}
+          </ol>
         </Card>
 
-        <Card aria-labelledby="limit-title">
-          <CardHeader id="limit-title" title="분석의 한계" />
-          <ul className="space-y-2.5 px-5 py-4 sm:px-6">
+        <Card className="lg:col-span-5" aria-labelledby="limit-title">
+          <CardHeader id="limit-title" icon={TriangleAlert} title="분석의 한계" />
+          <ul className="space-y-2 px-4 py-4 sm:px-5">
             {LIMITS.map((l) => (
-              <li key={l} className="flex gap-2.5 text-[13.5px] leading-relaxed text-ink-2">
-                <span aria-hidden className="mt-[9px] size-1.5 shrink-0 rounded-full bg-muted" />
+              <li key={l} className="flex gap-3 rounded-xl px-2 py-1.5 text-[13.5px] leading-relaxed text-ink-2 transition-colors duration-150 hover:bg-subtle/70">
+                <TriangleAlert size={15} aria-hidden className="mt-[3px] shrink-0 text-amber-600" />
                 {l}
               </li>
             ))}
