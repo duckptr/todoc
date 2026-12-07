@@ -304,3 +304,12 @@
 - 종합 보고서에서 기존 정밀도 CSV와 상세 분석 산출물을 대조했다. 전국 229곳의 건강부담·잔차 순위는 모두 일치했고, 전국 39곳의 군집 번호가 달라졌다. 강원의 기준 후보 조합 39건과 지역 내 후보 표시 순서는 동일했다. 두 검증 방식의 6개 모형 평가, 공간 통계, Phase별 상태와 남은 항목을 정리했다. [최종 종합 보고서](docs/FINAL_REPORT.md)
 - 현재 소스로 로컬 Production 빌드를 확인하고 Playwright 스크린샷 시나리오 6건으로 데스크톱·모바일 PNG 21장을 다시 촬영했다. 종합 보고 단계에 Ruff 및 Python 17건을 다시 통과했다.
 - GitHub CLI의 Website 변경 재시도는 api.github.com의 HTTPS 연결 단계에서 차단됐다. 공개 저장소 About에는 기존 주소가 표시됐다. npm 레지스트리도 연결되지 않아 감사를 재실행하지 못했다. 새 운영 주소의 HTTP 응답은 이 환경에서 검증하지 못했다. main과 Vercel 운영 배포에 변경을 적용하지 않았다.
+
+
+## 공식 릴리스 반영 시도
+
+- 로컬 `analysis-v2`의 릴리스 준비 기준 커밋 `3026eec`과 깨끗한 작업 트리를 확인했다. GitHub 읽기 조회에서 `main`은 `26d89fe`였으며, 로컬 브랜치는 이를 조상으로 포함한다. GitHub에는 해당 로컬 커밋과 `analysis-v2` 브랜치가 없고 후보 커밋의 Actions 실행도 없었다.
+- `git push -u origin analysis-v2`는 GitHub 443번 포트 연결 실패로 완료하지 못했다. PR과 main 병합은 진행하지 않았다. GitHub CLI의 About Website PATCH도 네트워크 정책에 막혔다. 공개 About에서는 기존 URL이 표시된다.
+- 공식 운영 URL은 `https://todoc-chorongs-projects.vercel.app/`이다. 운영 호스트의 HTTPS 연결이 실패해 자동 배포, 로그인 없는 접근 및 운영 기능을 검증하지 못했다. 운영에서 제공되는 기능을 확인할 수 있을 때까지 README의 운영·로컬 범위 안내를 유지한다.
+- npm audit은 재실행했으나 npm 레지스트리 감사 엔드포인트 연결 실패로 결과가 미확인이다. 로컬 Ruff, Python 17건, ESLint, TypeScript, Vitest 8건을 통과했다. 원자료 체크섬, 웹 JSON 대응, 강원 지도 지명 및 지역 수 일치, 문서 상대 링크와 현재 PNG 21장을 확인했다. 앞서 기록된 로컬 Production 빌드, E2E 및 캡처 결과도 확인했다.
+- 발표자료용으로 전국 39개 군집 배정 변경 지역과 주요 수치를 별도 정리했다. 강원 18곳의 군집 번호와 전국 229곳의 건강부담·표준화 잔차 순위는 유지된다. [발표자료 반영 수치](docs/PRESENTATION_NOTES.md)
