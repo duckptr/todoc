@@ -3,6 +3,7 @@ import json
 
 import numpy as np
 import pandas as pd
+from cluster_v2 import cluster
 from data_quality import ROOT, audit
 from model_v2 import evaluate
 from statistics_v2 import analyze, prepare, regions
@@ -26,6 +27,7 @@ def build():
         "statistics": statistics,
         "regions": regions(frame, fits),
         "evaluation": evaluate(frame),
+        "clusters": cluster(frame),
     }
 
 
