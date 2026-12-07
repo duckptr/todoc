@@ -1,7 +1,7 @@
 import { lazy, Suspense, useEffect, useState } from 'react'
 import { HashRouter, NavLink, Route, Routes, useLocation } from 'react-router'
 import * as Tooltip from '@radix-ui/react-tooltip'
-import { ChartScatter, ChevronRight, Database, Layers3, MapPinned, ShieldCheck, type LucideIcon } from 'lucide-react'
+import { ChartScatter, ChevronRight, Database, Layers3, MapPinned, PanelLeftClose, PanelLeftOpen, ShieldCheck, type LucideIcon } from 'lucide-react'
 import Logo from './components/Logo'
 import MapPage from './pages/MapPage'
 import { gangwon, meta } from './data'
@@ -20,24 +20,43 @@ const NAV: NavItem[] = [
 ]
 
 /** 데스크톱 사이드바 */
-function Sidebar() {
+function Sidebar({ collapsed, onToggle }: { collapsed: boolean; onToggle: () => void }) {
   return (
-    <aside className="relative z-40 hidden w-[264px] shrink-0 border-r border-line bg-white/80 backdrop-blur-xl lg:block">
+    <aside
+      className={
+        'relative z-40 hidden shrink-0 border-r border-line bg-white/80 backdrop-blur-xl transition-[width] duration-300 ease-[var(--ease-soft)] lg:block ' +
+        (collapsed ? 'w-[76px]' : 'w-[248px]')
+      }
+    >
       <div className="sticky top-0 flex h-screen flex-col">
-      <NavLink to="/" className="flex h-[72px] items-center px-6" aria-label="todoc 강원 건강지도 홈">
-        <Logo />
-      </NavLink>
+      <div className={'flex h-16 items-center ' + (collapsed ? 'justify-center px-2' : 'justify-between pl-5 pr-3')}>
+        <NavLink to="/" aria-label="todoc 강원 건강지도 홈" className={collapsed ? 'hidden' : ''}>
+          <Logo />
+        </NavLink>
+        <button
+          type="button"
+          onClick={onToggle}
+          aria-label={collapsed ? '사이드바 펼치기' : '사이드바 접기'}
+          aria-expanded={!collapsed}
+          title={collapsed ? '사이드바 펼치기' : '사이드바 접기'}
+          className="flex size-9 items-center justify-center rounded-xl text-muted transition-colors hover:bg-subtle hover:text-ink active:scale-95"
+        >
+          {collapsed ? <PanelLeftOpen size={18} aria-hidden /> : <PanelLeftClose size={18} aria-hidden />}
+        </button>
+      </div>
 
-      <nav aria-label="주요 메뉴" className="mt-2 flex-1 px-4">
-        <p className="px-3 pb-2 text-[11px] font-semibold tracking-[0.08em] text-muted uppercase">분석 대시보드</p>
+      <nav aria-label="주요 메뉴" className={'mt-2 flex-1 ' + (collapsed ? 'px-3' : 'px-3')}>
+        <p className={'px-3 pb-2 text-[11px] font-semibold tracking-[0.08em] text-muted uppercase ' + (collapsed ? 'sr-only' : '')}>분석 대시보드</p>
         <ul className="space-y-1">
           {NAV.map(({ to, label, desc, icon: Icon, end }) => (
             <li key={to}>
               <NavLink
                 to={to}
                 end={end}
+                title={collapsed ? label : undefined}
                 className={({ isActive }) =>
-                  'group relative flex items-center gap-3 rounded-xl px-3 py-2.5 transition-all duration-200 active:scale-[0.98] ' +
+                  (collapsed ? 'justify-center ' : '') +
+                  'group relative flex items-center gap-3 rounded-xl px-2.5 py-2.5 transition-all duration-200 active:scale-[0.98] ' +
                   (isActive
                     ? 'bg-gradient-to-r from-brand-50 to-white text-brand-800 shadow-[0_0_0_1px_rgb(16_185_129/0.18),0_4px_12px_-6px_rgb(4_120_87/0.35)]'
                     : 'text-ink-2 hover:bg-subtle hover:text-ink')
@@ -53,7 +72,7 @@ function Sidebar() {
                     >
                       <Icon size={18} strokeWidth={2} aria-hidden />
                     </span>
-                    <span className="min-w-0 flex-1">
+                    <span className={collapsed ? 'sr-only' : 'min-w-0 flex-1'}>
                       <span className="block text-[14px] font-semibold leading-tight">{label}</span>
                       <span className={'block text-[11.5px] ' + (isActive ? 'text-brand-700/80' : 'text-muted')}>{desc}</span>
                     </span>
@@ -61,6 +80,7 @@ function Sidebar() {
                       size={16}
                       aria-hidden
                       className={
+                        (collapsed ? 'hidden ' : '') +
                         'transition-all duration-200 ' +
                         (isActive ? 'text-brand-600' : 'translate-x-[-4px] text-transparent group-hover:translate-x-0 group-hover:text-muted')
                       }
@@ -73,7 +93,7 @@ function Sidebar() {
         </ul>
       </nav>
 
-      <div className="p-4">
+      <div className={'p-4 ' + (collapsed ? 'hidden' : '')}>
         <div className="hero rounded-2xl p-4">
           <p className="flex items-center gap-2 text-[11px] font-semibold tracking-[0.06em] text-brand-200 uppercase">
             <Database size={13} aria-hidden /> 데이터셋
@@ -82,11 +102,11 @@ function Sidebar() {
           <dl className="num mt-3 grid grid-cols-2 gap-2 text-[11.5px]">
             <div className="rounded-lg bg-white/10 px-2.5 py-2">
               <dt className="text-brand-100/80">전국</dt>
-              <dd className="text-[15px] font-bold">{meta.n_regions} 시군구</dd>
+              <dd className="whitespace-nowrap text-[15px] font-bold">{meta.n_regions}<span className="ml-0.5 text-[11px] font-semibold text-brand-100/80">시군구</span></dd>
             </div>
             <div className="rounded-lg bg-white/10 px-2.5 py-2">
               <dt className="text-brand-100/80">강원</dt>
-              <dd className="text-[15px] font-bold">{gangwon.length} 시군</dd>
+              <dd className="whitespace-nowrap text-[15px] font-bold">{gangwon.length}<span className="ml-0.5 text-[11px] font-semibold text-brand-100/80">시군</span></dd>
             </div>
           </dl>
         </div>
@@ -165,9 +185,20 @@ function useScrolled() {
   return scrolled
 }
 
+function useSidebar() {
+  const [collapsed, setCollapsed] = useState(() => localStorage.getItem('todoc.sidebar') === 'collapsed')
+  const toggle = () =>
+    setCollapsed((c) => {
+      localStorage.setItem('todoc.sidebar', c ? 'open' : 'collapsed')
+      return !c
+    })
+  return { collapsed, toggle }
+}
+
 function Shell() {
   const location = useLocation()
   const scrolled = useScrolled()
+  const sidebar = useSidebar()
 
   useEffect(() => {
     window.scrollTo({ top: 0 })
@@ -186,7 +217,7 @@ function Shell() {
         본문 바로가기
       </a>
       <div className="lg:flex">
-      <Sidebar />
+      <Sidebar collapsed={sidebar.collapsed} onToggle={sidebar.toggle} />
       <div className="min-w-0 flex-1">
         <TopBar scrolled={scrolled} />
         <main id="main" tabIndex={-1} className="mx-auto max-w-[1440px] px-4 pb-16 outline-none sm:px-6 lg:px-8">

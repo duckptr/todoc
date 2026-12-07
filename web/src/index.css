@@ -269,6 +269,36 @@
     animation: var(--animate-pop-in);
   }
 
+  /* 상세 Drawer: 모바일은 아래에서, 넓은 화면은 오른쪽에서 */
+  .drawer {
+    animation: sheet-up 340ms var(--ease-soft) both;
+  }
+  @media (min-width: 1024px) {
+    .drawer {
+      animation-name: drawer-in;
+    }
+  }
+  @keyframes sheet-up {
+    from {
+      transform: translateY(100%);
+    }
+  }
+  @keyframes drawer-in {
+    from {
+      opacity: 0;
+      transform: translateX(40px);
+    }
+  }
+
+  /* MapLibre 라벨 마커 위 커서 */
+  .maplibregl-marker {
+    z-index: 1;
+  }
+  .maplibregl-canvas:focus-visible {
+    outline: 2px solid var(--color-brand-500);
+    outline-offset: -2px;
+  }
+
   /* 순차 등장 (bento 타일) */
   .stagger > * {
     animation: var(--animate-rise);

@@ -8,7 +8,12 @@ export default defineConfig({
   testDir: 'e2e',
   fullyParallel: true,
   reporter: process.env.CI ? 'github' : 'list',
-  use: { baseURL: `http://localhost:${PORT}`, channel },
+  use: {
+    baseURL: `http://localhost:${PORT}`,
+    channel,
+    // GPU가 없는 CI에서도 WebGL(MapLibre) 지도를 소프트웨어 렌더링으로 검증
+    launchOptions: { args: ['--enable-unsafe-swiftshader'] },
+  },
   webServer: {
     command: `npm run build && npx vite preview --port ${PORT} --strictPort`,
     url: `http://localhost:${PORT}`,
